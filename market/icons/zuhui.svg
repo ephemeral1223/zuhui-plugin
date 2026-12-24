@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Zuhui meeting">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1f6feb"/>
+  <path d="M14 20h22a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H22l-8 6v-6h0a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4z" fill="#ffffff" opacity="0.95"/>
+  <path d="M30 32h20a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-2v6l-8-6h-10a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="#0b3d91" opacity="0.85"/>
+  <circle cx="22" cy="28.5" r="2.2" fill="#1f6feb"/>
+  <circle cx="30" cy="28.5" r="2.2" fill="#1f6feb"/>
+  <circle cx="38" cy="28.5" r="2.2" fill="#1f6feb"/>
+</svg>

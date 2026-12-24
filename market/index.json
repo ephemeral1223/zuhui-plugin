@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Zuhui plugin registry",
+    "zh": "组会插件索引"
+  },
+  "plugins": [
+    {
+      "name": "zuhui-plugin",
+      "title": {
+        "en": "Zuhui meeting",
+        "zh": "组会模式"
+      },
+      "description": {
+        "en": "Several models answer independently, cross-review each other and revise in turn, converging on consensus or handing the disagreement back to you.",
+        "zh": "多个模型各自独立作答、互相评审、逐条回应，收敛到共识或把分歧交给你裁决。"
+      },
+      "icon": "./icons/zuhui.svg",
+      "author": "ephemeral1223",
+      "homepage": "https://github.com/ephemeral1223/zuhui-plugin",
+      "repository": {
+        "url": "https://github.com/ephemeral1223/zuhui-plugin.git"
+      },
+      "metadata": {
+        "category": "agent",
+        "labels": [
+          "multi-model",
+          "meeting",
+          "research"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.3.5",
+          "publishTimestamp": 1797966467,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5"
+          }
+        }
+      ]
+    }
+  ]
+}

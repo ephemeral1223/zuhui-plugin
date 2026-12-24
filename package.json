@@ -1,0 +1,106 @@
+{
+  "name": "zuhui-plugin",
+  "version": "0.3.5",
+  "description": "组会模式：多个模型各自独立作答、互相评审、逐条回应，收敛到共识或把分歧交给你裁决。DeepSeek Harness 插件。",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "zuhui",
+    "meeting",
+    "multi-model",
+    "multi-agent",
+    "research"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ephemeral1223/zuhui-plugin.git"
+  },
+  "homepage": "https://github.com/ephemeral1223/zuhui-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/ephemeral1223/zuhui-plugin/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "icon": "./icons/zuhui.svg",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/*.js",
+    "lib/types/*.d.ts",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icons/zuhui.svg",
+    "README.en.md"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.2-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "npm run build:host && npm run build:client",
+    "build:host": "tsc -p tsconfig.json",
+    "build:client": "node scripts/build-client.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "verify:index": "node scripts/verify-index.mjs",
+    "test": "npm run verify:index && npm run verify:compat && node scripts/verify-host.mjs && node scripts/verify-client.mjs && node scripts/verify-skill.mjs && node scripts/verify-privacy.mjs && node scripts/verify-meeting.mjs",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test && npm run verify:pack",
+    "verify:compat": "node scripts/verify-compat.mjs",
+    "verify:pack": "node scripts/verify-pack.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0 || ~4.2.0",
+    "@deepseek-ai/dsh": ">=0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "^3.18.4"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/cordis-plugin-group": "1.2.1",
+    "@deepseek-ai/cordis-plugin-include": "1.2.1",
+    "@deepseek-ai/cordis-plugin-loader": "1.2.1",
+    "@deepseek-ai/dsh-app-boot": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-error": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-home-paths": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-launch-environment": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-scope": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-skill": "0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "3.20.1",
+    "@types/node": "^24.0.0",
+    "semver": "7.8.6",
+    "typescript": "^5.9.0"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

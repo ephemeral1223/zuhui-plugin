@@ -1,0 +1,42 @@
+name: 报告问题
+description: 安装、配置或组会运行异常
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请使用虚构数据，不要粘贴密钥、个人路径、原始会议记录或完整日志。安全问题请先阅读 SECURITY.md。
+  - type: input
+    id: versions
+    attributes:
+      label: 插件版本、桌面端版本与操作系统
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: 桌面端渠道
+      options:
+        - 官方版
+        - NEXT
+        - 其他或不确定
+    validations:
+      required: true
+  - type: input
+    id: installation
+    attributes:
+      label: 安装方式和出错环节
+      placeholder: 例如本地目录安装，保存角色设置后第一次启动组会
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 如何复现
+      description: 请用简短示例写明操作步骤和相关配置。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望结果和实际结果
+      description: 如有错误消息，请仅附上脱敏后的必要片段。
+    validations:
+      required: true

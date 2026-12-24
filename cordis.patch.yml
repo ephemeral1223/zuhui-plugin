@@ -1,0 +1,6 @@
+# DSH loads the host tools and /zuhui skill from this bundle entry.
+# The browser module edits Config through the host. Omit row defaults so
+# profile overrides and the schema remain the sources for user settings.
+- insert:
+    - id: zuhui
+      name: zuhui-plugin

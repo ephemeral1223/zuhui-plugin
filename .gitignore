@@ -1,0 +1,61 @@
+# Node / build output
+node_modules/
+*.tsbuildinfo
+
+# Meeting artifacts / outputs
+.zuhui/
+.zuhui-test/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Packed tarballs
+*.tgz
+
+# Local notes, credentials and role overrides
+docs/
+.env
+.env.*
+!.env.example
+.npmrc
+**/zuhui-roles.json
+.pnpm-store/
+*.pem
+*.key
+*.p12
+*.pfx
+# Track lib/ so Git installs can use the same compiled files as npm.
+
+# Local DSH data, diagnostics, editor state and private archives
+.dsh/
+.dsh-*/
+.verify/
+.zuhui-*/
+.codex/
+.agents/
+.idea/
+.vscode/
+.tmp/
+*.tmp
+*.bak
+*.bak.*
+*.zip
+*.tar
+*.tar.gz
+*.sqlite*
+*.db
+*.har
+*.live.md
+*.trace
+*.local.*
+credentials.*
+*.credentials.*
+*.token
+*.jks
+*.ppk
+*.crt
+*.kdbx
+.pnpm-debug.log*
+.pnpmfile.cjs

@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.jpg binary
+
+# Keep local material out of git archives even if accidentally tracked.
+/docs/ export-ignore
+/.verify/ export-ignore
+/.dsh/ export-ignore
+/.zuhui/ export-ignore
+.env* export-ignore
+.npmrc export-ignore
+zuhui-roles.json export-ignore
