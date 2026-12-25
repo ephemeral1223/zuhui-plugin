@@ -1,193 +1,127 @@
-![Zuhui for DeepSeek Harness. Three speech bubbles around a table.](./assets/zuhui.svg)
+<div align="center">
 
-<p align="center">
+<img src="./assets/zuhui.svg" alt="Zuhui for DeepSeek Harness" width="132" />
+
+<p>
   <a href="./README.md">简体中文</a>　·　<strong>English</strong>
 </p>
 
-<h1 align="center">Zuhui · One question, three perspectives</h1>
+<h1>Zuhui · Group Meeting</h1>
 
-<p align="center">
-  Run a review in DeepSeek Harness. One mentor drafts a proposal, a second challenges it, and the chair explains the outcome.<br>
-  Use one model for all three roles or choose a different model for each. Trace any recommendation back to the discussion in the minutes.
+<p>
+  <strong>Let one AI check another.</strong><br />
+  Run a structured review in DeepSeek Harness—stop long-task drift and hidden hallucinations before they reach your final answer.
 </p>
 
-<p align="center">
-  <a href="#quick-start">Quick start</a>　·　<a href="#modes">Modes</a>　·　<a href="#project-files">Project files</a>　·　<a href="#models-and-cost">Models and cost</a>　·　<a href="./CONFIGURATION.md">Settings guide (中文)</a>
+<p>
+  <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-111827?style=flat-square" alt="DSH" />
+  <img src="https://img.shields.io/badge/Version-0.4.0-0ea5e9?style=flat-square" alt="0.4.0" />
+  <img src="https://img.shields.io/badge/License-MITNC--1.0-64748b?style=flat-square" alt="License" />
 </p>
 
-## How can we use machine learning to predict enzyme activity?
+<p>
+  <a href="#overview">Overview</a>　·　<a href="#modes">Modes</a>　·　<a href="#architecture">Architecture</a>　·　<a href="#quick-start">Quick start</a>　·　<a href="./CONFIGURATION.md">Settings guide (中文)</a>
+</p>
 
-You’re presenting a plot at a lab meeting. Predicted and measured values line up almost perfectly. Your supervisor asks, **“Has the model seen these test enzymes before?”**
+</div>
 
-Bring that question to DSH and see how the three roles work through it.
+---
 
-```text
-/zuhui How can we use machine learning to predict enzyme activity? I have amino acid
-sequences and activity measurements, with several readings for some enzymes.
-I want to predict activity for enzymes we’ve never measured. How can I tell
-whether the model is accurate?
-```
+## Overview
 
-| Role | What one round might look like |
-| :--- | :--- |
-| 🟢 **Drafter** | Let’s predict activity from sequence. Randomly split the rows, using 80% for training and 20% for testing. |
-| 🟠 **Reviewer** | We measured enzyme A three times. If two readings go into training and the third goes into testing, the model has already seen enzyme A. What does that score tell us about a new enzyme? |
-| 🟢 **Drafter** | Let’s split by enzyme. Keep all readings for each enzyme together and set aside a group of enzymes the model never sees during training. |
-| 🟣 **Chair** | Show both results side by side at the next meeting. **How much does the prediction error change on unseen enzymes?** That’s the question the original plot leaves open. |
+### Why I built it
 
-<details>
-<summary>What if the two tests give very different results?</summary>
+When working on research or any long, complex problem, the longer you chat with a single AI, the easier it drifts off course. An early hallucination or a few steering nudges along the way can compound into an answer miles away from what you originally wanted—and modern AI outputs are simply too long to verify line by line by hand.
 
-```text
-/zuhui-ex Prediction error went up when I split the data by enzyme. Besides repeated
-measurements, what could explain the difference? Which explanations can I rule out
-with the data I have, and what evidence am I missing?
-```
+My fix is straightforward: **have another AI audit the first one.** Instead of grinding through long outputs alone, let an independent model inspect the draft, call out missing evidence, and argue through weak logic before you see the final takeaway. In practice, it makes a real difference for research and deep problem-solving.
 
-</details>
+<div align="center">
+  <img width="720" alt="Zuhui review workflow demo" src="https://github.com/user-attachments/assets/dc84d66a-06fc-444e-bd75-83949d7389e1" />
+  <p><em>🎬 Demo: from posing a question to cross-review and final synthesis</em></p>
+</div>
 
-## How a meeting works
+### What it does
 
-[![The chair and drafter start together. The reviewer checks the draft. The drafter can respond, and the reviewer can recheck changes before the chair summarizes.](./assets/architecture.en.svg)](./assets/architecture.en.svg)
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>🟢 Drafter · Propose & revise</h4>
+      <p>Writes the proposal and checks authorized project files first when working in a codebase—citing real evidence and flagging gaps honestly.</p>
+    </td>
+    <td width="33%" valign="top">
+      <h4>🟠 Reviewer · Challenge & verify</h4>
+      <p>Hunts for logic leaps, factual errors, and missed constraints. Medium and high severity fixes go back to the <strong>same reviewer</strong> to pass.</p>
+    </td>
+    <td width="33%" valign="top">
+      <h4>🟣 Chair · Frame & conclude</h4>
+      <p>Locks in the original question upfront so discussion stays on track, then delivers the verdict, actions, and any unresolved disagreements.</p>
+    </td>
+  </tr>
+</table>
 
-<p align="center"><a href="./assets/architecture.en.svg">Open full diagram</a>　·　<a href="./CONFIGURATION.md">Roles and settings (中文)</a></p>
-
-The three roles share a meeting record. Each review issue has an ID so you can follow it from the first objection to the reply and the revised draft.
-
-1. **Open in parallel.** The chair frames the question while the drafter prepares a proposal. Set `chairMode` to `separate` to let the chair establish the scope first.
-2. **Review each issue.** The reviewer checks the proposal against the evidence. The drafter can accept feedback, revise the text or defend the original choice. If nothing needs a reply, the chair can go straight to the summary.
-3. **Recheck and summarize.** When rounds remain, the original reviewer can verify important changes. The chair answers your question and points out disagreements and unverified revisions.
-
-<details>
-<summary>Why did the meeting end after one round?</summary>
-
-The default limit is **three review rounds**, adjustable from one to four. Each review counts as a round. Opening, drafting and summarizing are separate stages. A round that only checks earlier revisions can end without another reply.
-
-Pending high-severity issues and pending medium-severity issues with changes trigger another round. Minor edits wait for the next review. Time and round limits can leave the last changes unverified. Check their status in the minutes.
-
-There is no minimum length. The 10,000 and 20,000 character guides are suggested ceilings for consolidated revisions of long and complex drafts respectively. Exceeding them does not trigger automatic truncation or a retry.
-
-</details>
+> [!TIP]
+> All three roles can inherit your current session model, or you can assign a **different provider/model to the Reviewer** for genuine cross-model auditing. If a configured route fails, the meeting aborts with the exact fix instead of silently falling back to another model; the entire discussion is saved to minutes for traceability.
 
 ### Modes
 
-| Goal | Try this in DSH |
-| :--- | :--- |
-| **Default** · Use your saved choice, initially Regular | `/zuhui How should we compare two retrievers?` |
-| **Explore** · Develop hypotheses and tests that distinguish them | `/zuhui-ex Why do we miss rare terms more often?` |
-| **Regular** · Draft and review a concrete plan | `/zuhui-st Which controls should we run if we have one day?` |
-| **Audit** · Check the original claim and revision separately | `/zuhui-au Does the results table support the reported gain in accuracy?` |
+Type a slash command followed by a space and your question:
 
-Separate the command and topic with a space. A dedicated command applies to one meeting. Include the original evidence for an audit. With missing evidence, the group can plan a check but must leave the claim open.
+| Command | Mode | When to use |
+| :--- | :--- | :--- |
+| **`/zuhui`** | Default | Uses your saved mode in settings (starts as Regular) |
+| **`/zuhui-ex`** | **Explore** | Your thinking feels boxed in—lay out competing hypotheses and tests to separate them |
+| **`/zuhui-st`** | **Regular** | You need a solid plan: draft, cross-review, and revise item by item |
+| **`/zuhui-au`** | **Audit** | Strict verification against source files or tables—judges the original claim and revision separately |
 
-<details>
-<summary>Which mode takes precedence?</summary>
+---
 
-The order of precedence is dedicated command → tool argument `mode` → `meeting.defaultMode` → Regular. Typing “explore” after `/zuhui` makes it part of the topic. The parent model forwards the arguments. If it drops a command, the plugin cannot reconstruct it. Check the minutes for the actual mode.
+## Architecture
 
-</details>
+<div align="center">
 
-### Project files
+<a href="./assets/architecture.en.svg">
+  <img src="./assets/architecture.en.svg" alt="Zuhui architecture: top shows parallel framing, drafting, review, response, and summary; bottom tracks issues I01 and I02 through verification." width="100%" />
+</a>
 
-Open the project folder in DSH, name the files and specify what you want checked. Replace the sample paths with your own.
+<p><strong>Figure 1　Collaboration flow and issue-by-issue verification</strong>　·　<a href="./assets/architecture.en.svg">View full SVG</a></p>
 
-```text
-/zuhui-au Read README.md and results.csv in this workspace. Check the claim that
-“accuracy improved by 5%.” Cite the file locations and raw values. Should the text
-say percent or percentage points? Identify any missing evidence.
-```
+</div>
 
-The first draft, review and response may use read and search tools authorized by DSH. The chair and later rounds work from the evidence gathered in the first round. If the minutes lack file references, check the working directory, sub-agent preset and file permissions.
+* **Parallel start, bounded review rounds**: The Chair frames key constraints while the Drafter starts the initial proposal. The meeting then loops through review, response, and verification (up to 3 rounds by default, configurable 1–4) and wraps up early once no medium or high severity edits remain pending.
+* **Tracked by issue ID, no silent passes**: As shown in the lower panel, issues `I01` and `I02` get tracked individually. `I01` is accepted, revised, and verified by the original reviewer; `I02` is rebutted with evidence and, since disagreement persists after re-check, preserved transparently in the final output.
 
-> **Redact before sharing.** Your topic, file excerpts and discussion may reach the model providers you select. Limit folder access and remove secrets, personal information and material you lack permission to share. Add `.zuhui/` to your project’s `.gitignore`.
+> Advanced settings—model routing combinations, authorized project file reading, cost limits, and `.zuhui/meetings/` resume mechanics—are documented in [CONFIGURATION.md](./CONFIGURATION.md).
 
-### Models and cost
+---
 
-Leave **Provider** and **Model** blank to inherit the session model. For a second opinion, try switching just the reviewer.
-
-**Cost depends on actual requests.** Two mentors and a chair can run up to nine stages with the default three-round limit. The parent session, continuations after tool use and retries can add billable requests. Start with “Run one review round.”
-
-<details>
-<summary>Choose a separate reviewer model · Steps and example settings</summary>
-
-1. Allow the provider and model combination under **Settings → Sub-agents**, then open a new session.
-2. Go to **Plugins → zuhui-plugin → Configure**, select the reviewer’s Provider and Model, and save. Each role also has its own name, persona and reasoning settings.
-3. Run one round and verify the actual models in the minutes. Zuhui uses your DSH configuration, so you don’t enter API keys in the plugin. A rejected route stops the meeting.
-
-![The chair and drafter inherit the session model while the reviewer uses a different model](./assets/roles.png)
-
-The example uses fictional models. See the [configuration guide in Chinese](./CONFIGURATION.md) for more combinations.
-
-</details>
-
-### Minutes and recovery
-
-Ask the assistant to “Start this meeting in the background and give me the meeting ID.” Use that ID in the same workspace to check progress or resume.
-
-| Default folder · `.zuhui/meetings/` | Contents |
-| :--- | :--- |
-| `<meetingId>.live.md` | Live minutes you can read as the meeting runs |
-| `<meetingId>.json` | Detailed record with materials, role outputs, settings, errors and recovery state |
-
-Both files are **plain text**. Resuming overwrites the record for that ID. Back it up first if needed. Deleting the JSON file removes disk recovery. Deleting local files leaves DSH history and provider records intact.
-
-<details>
-<summary>Tools, status and record fields</summary>
-
-- `zuhui` waits by default. Use `wait: false` for a background run and a `meetingId`. One meeting runs per output folder by default. Using `force: true` with different IDs allows parallel runs and may increase costs.
-- `zuhui_status` reports progress. Pass the previous `cursor` as `since` for incremental updates. Finished entries expire from memory after ten minutes, then queries use disk records.
-- `zuhui_resume` uses the original ID and saved JSON. Completed meetings return their result. Recovery only reuses stages with verified protocol, route, preset and configuration.
-
-`running` means in progress. `consensus` means agreement, while `disagreement` covers differences and unconfirmed positions. Check the recorded cause for incomplete (`degraded`) or failed (`error`) meetings.
-
-Supported clients let you copy speeches and inspect raw data in sub-sessions. Live display depends on client streaming. JSON fields include `stages` for speeches, `proposals` for final and reviewed versions, `issues` for disputes and `alternatives` for other approaches.
-
-</details>
-
-## Installation and compatibility
+## Installation, versions, and license
 
 ### Quick start
 
-**Version 0.4.0 is a local development build.** Extract the plugin and find the folder containing `package.json`, `cordis.patch.yml` and `lib/`. Keep that folder in place after installation.
+**`0.4.0` is currently a local development build.** Confirm at least one working model in DSH under **Settings → Models**, then install in three steps:
 
-1. Open **Settings → Models** in DSH and check that at least one model works.
-2. Open **Plugins → Add plugin**. Enter the folder’s absolute path in **Package name or address**, then install and enable the plugin.
-3. Quit DSH completely, reopen it and start a new session. Type `/`, select `zuhui` and add your question. Send `/zuhui` alone to have the assistant ask for a topic.
+1. Extract the plugin and locate the root folder containing `package.json`, `cordis.patch.yml`, and `lib/index.js` (if you modified source files, follow [CONTRIBUTING.md](./CONTRIBUTING.md) to build first).
+2. Open **Plugins → Add plugin**, enter the folder's absolute path in **Package name or address**, install, and enable it (keep that folder in place).
+3. Quit DSH completely, reopen it, and **start a new session**. Type `/` and confirm `zuhui`, `zuhui-ex`, `zuhui-st`, and `zuhui-au` appear.
 
-Once 0.4.0 is available on npm, the same field will accept `zuhui-plugin@0.4.0`. If you edited the source, follow the [build instructions](./CONTRIBUTING.md) first.
+> Once `0.4.0` is published on npm, entering `zuhui-plugin@0.4.0` in the same field will install it directly.
 
 ### Version notes
 
-**0.4.0** introduces Explore, Regular and Audit modes. Follow each review issue through revision and verification, and let mentors read authorized project files in the first round. See the [changelog](./CHANGELOG.md) for details.
+* **`0.4.0`**: Adds Explore, Regular, and Audit modes, first-round authorized project file reading, and ID-tracked issue verification (full history in [CHANGELOG.md](./CHANGELOG.md)).
+* **Upgrading from `0.3.x`**: Saved rounds, timeouts, and custom personas are preserved. Legacy `meeting.maxTokensPerTurn`, per-mentor `maxTokens`, and `promptClipChars` no longer apply; only the **Chair summary** supports an explicit output cap (up to 12,000 tokens).
 
-| Environment | Support and verification |
+| Environment | Compatibility |
 | :--- | :--- |
-| DSH `0.3.0-rc.4` | Primary target. Desktop interfaces checked, with real-model trials in isolated CLI and Web hosts |
-| DSH `0.3.0-rc.3` and `0.2.2-rc.5` | Installation checks passed. Coverage varies by interface and model combination |
-| Cordis | Supports `4.1.x` and `4.2.x` |
-| Node.js | For source builds use `^22.19.0` or `>=24.0.0`. Node.js 24 is recommended |
-
-The declared minimum is DSH `0.2.2-rc.5`. For NEXT, check the bundled DSH version. Meetings stop if the host lacks required sub-session support or tool permission controls.
-
-### Troubleshooting
-
-<details>
-<summary>Missing command, unavailable model, timeout or truncated output?</summary>
-
-| Symptom | What to check |
-| :--- | :--- |
-| Missing `zuhui` skill | Plugin status, restart, new session, runtime version and loading errors |
-| Missing model | DSH provider and model settings. Enter an existing ID manually if the catalog fails to load |
-| `route ... is not allowed` | Allow the combination for sub-agents, then start a new session |
-| Timeout or `aborted` | Defaults are 10 minutes per stage and 90 per meeting. Check network and provider latency or reduce rounds |
-| `max-tokens` or truncated output | Adapter, parent session and context limits. Only the chair’s summary has an adjustable output cap |
-
-</details>
+| **DeepSeek Harness** | Primary target `0.3.0-rc.4`; declared minimum `0.2.2-rc.5` |
+| **Cordis / Node.js** | Cordis `4.1.x` / `4.2.x` · Node.js `^22.19.0` or `>=24.0.0` (Node 24 recommended for builds) |
 
 ### License
 
-Zuhui is an independent community plugin for DSH. Version 0.4.0 uses [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training and evaluation. Retain the copyright notice, permission notice and exclusion terms when redistributing. Earlier MIT grants remain in effect.
+Zuhui is an independent community plugin for DSH. Version `0.4.0` is licensed under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training, and evaluation; retain the copyright notice, permission notice, and exclusion terms when redistributing. Earlier MIT grants remain in effect.
 
-<p align="center">
-  <a href="./CHANGELOG.md">Changelog</a>　·　<a href="./CONTRIBUTING.md">Contributing</a>　·　<a href="./SECURITY.md">Security</a>　·　<a href="./LICENSE">MITNC-1.0</a>
-</p>
+---
+
+<div align="center">
+  <a href="./CONFIGURATION.md">Settings guide (中文)</a>　·　<a href="./CHANGELOG.md">Changelog</a>　·　<a href="./CONTRIBUTING.md">Contributing</a>　·　<a href="./SECURITY.md">Security</a>　·　<a href="./LICENSE">MITNC-1.0</a>
+</div>
