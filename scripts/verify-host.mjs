@@ -536,11 +536,11 @@ try {
     rawLooksEmpty &&
     byId.chair.provider === 'example-provider' &&
     byId.chair.model === 'demo-model-a' &&
-    byId.chair.maxTokens === 40000 &&
-    byId.mentorA.maxTokens === 40000 &&
+    byId.chair.maxTokens === 12000 &&
+    byId.mentorA.maxTokens === 0 &&
     byId.mentorB.provider === 'alternate-provider' &&
-    byId.mentorB.maxTokens === 40000 &&
-    loaded.defaults.maxTokensPerTurn === 40000 &&
+    byId.mentorB.maxTokens === 0 &&
+    loaded.defaults.maxTokensPerTurn === undefined &&
     loaded.defaults.maxRounds === 3;
   volatileDecodeDetail = JSON.stringify({
     rawLooksEmpty,
@@ -801,29 +801,23 @@ try {
 }
 checks.push({ role: 'patch revision: anchor-exact, skip-not-fuzzy, empty=delete, full-rewrite fallback', ok: revPatchOk, error: revPatchOk ? undefined : revPatchDetail });
 
-// 16. 阶段预算。chair 被压低、answer 不被压、未知阶段原样返回。
+// 16. 开场固定、总结可调，普通阶段仅使用可信模型额度。
 let budgetOk = false;
 let budgetDetail;
 try {
   const toolModule = await import(new URL('../lib/tool.js', import.meta.url).href);
   const tokenBudgetFor = toolModule.tokenBudgetFor;
   budgetOk =
-    tokenBudgetFor('chair', 4000, 4000) === 4000 &&
-    tokenBudgetFor('answer', 4000, 4000) === 4000 &&
-    tokenBudgetFor('review', 4000, 4000) === 4000 &&
-    tokenBudgetFor('chair', 800, 4000) === 800 &&
-    tokenBudgetFor('chair', 40000, 40000) === 4000 &&
-    tokenBudgetFor('review', 12000, 4000) === 12000 &&
-    tokenBudgetFor('review', 40000, 40000) === 16000 &&
-    tokenBudgetFor('respond', 40000, 40000) === 16000 &&
-    tokenBudgetFor('summary', 40000, 40000) === 12000 &&
-    tokenBudgetFor('unknown', 4000, 4000) === 4000 &&
-    tokenBudgetFor('answer', 0, 2000) === 2000;
+    tokenBudgetFor('chair',800)===4000 &&
+    tokenBudgetFor('summary',800)===800 &&
+    tokenBudgetFor('summary',40000)===12000 &&
+    ['answer','review','respond'].every(stage=>tokenBudgetFor(stage,40000)===0 &&
+      tokenBudgetFor(stage,0,{supportsMaxTokens:true,maxOutputTokens:32000,available:21000})===21000);
   budgetDetail = JSON.stringify({ chair: tokenBudgetFor('chair', 4000, 4000), review: tokenBudgetFor('review', 40000, 40000) });
 } catch (e) {
   budgetDetail = String(e.message || e);
 }
-checks.push({ role: 'stage token limits respect lower settings and allow longer reviews', ok: budgetOk, error: budgetOk ? undefined : budgetDetail });
+checks.push({ role: 'stage budgets use chair settings and trusted route information', ok: budgetOk, error: budgetOk ? undefined : budgetDetail });
 
 // 17. 主席焦点块：全空返回空串（这样 join_lines 会跳过它）。
 let focusOk = false;

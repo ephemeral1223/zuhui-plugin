@@ -4,7 +4,7 @@
  *
  * Two layers, because the failure modes differ:
  *
- *   1. **Wiring** (always runs). `apply(ctx)` must register exactly one skill
+ *   1. **Wiring** (always runs). `apply(ctx)` must register four skills
  *      through the optional `skills` service, inside an effect so it is disposed
  *      with the plugin, and must not lose the registration when the service is
  *      absent at apply time.
@@ -79,7 +79,7 @@ const wired = makeCtx({
   },
 })
 host.apply(wired.ctx, undefined)
-record('apply() registers one skill through the skills service', registered.length === 1, `got ${registered.length}`)
+record('apply() registers four skills through the skills service', registered.length === 4, `got ${registered.length}`)
 record('the registration is scoped to an effect (disposed with the plugin)', wired.state.effects > 0, `effects=${wired.state.effects}`)
 
 const definition = registered[0] ?? {}
@@ -135,7 +135,7 @@ if (deferred.state.injected !== undefined) {
     },
   })
   deferred.state.injected.callback(laterCtx.ctx)
-  record('the deferred registration lands once the registry appears', laterRegistered.length === 1, `got ${laterRegistered.length}`)
+  record('the deferred registration lands once the registry appears', laterRegistered.length === 4, `got ${laterRegistered.length}`)
 }
 
 // ── 2. The real registry round-trip ─────────────────────────────────────────
@@ -177,6 +177,10 @@ if (packageRoot === undefined) {
       const immediate = skill.registerZuhuiSkill(ctx, (line) => lines.push(line))
       for (let attempt = 0; attempt < 5; attempt += 1) await new Promise((resolve) => setTimeout(resolve, 10))
       const listed = await skills.list({ cwd: process.cwd() })
+      for (const [name,mode] of skill.ENTRIES) {
+        const loaded=await skills.get(name,{cwd:process.cwd()})
+        record(name+' registered with mode '+mode,listed.some(x=>x.name===name)&&loaded?.content.includes(mode?'mode='+mode:'默认省略 mode'))
+      }
       const summary = listed.find((entry) => entry.name === 'zuhui')
       record(
         'the real registry lists /zuhui',
@@ -187,7 +191,7 @@ if (packageRoot === undefined) {
         // The host's own predicates, not a re-implementation of them.
         record('the / menu would include it (userInvocable)', skillMod.isUserInvocable(summary) === true)
         record('the model catalogue would include it (modelInvocable)', skillMod.isModelInvocable(summary) === true)
-        record('the menu shows the shipped description', summary.description === skill.SKILL_DESCRIPTION)
+        record('the menu shows the shipped description', summary.description === skill.SKILLS[0].description)
       }
       const loaded = await skills.get('zuhui', { cwd: process.cwd() })
       record(
@@ -195,7 +199,7 @@ if (packageRoot === undefined) {
         loaded !== undefined && typeof loaded.content === 'string',
         loaded === undefined ? 'get() returned undefined' : 'content missing',
       )
-      record('the loaded body is the shipped content', loaded?.content === skill.SKILL_CONTENT)
+      record('the loaded body is the shipped content', loaded?.content === skill.SKILLS[0].content)
       record('the registry stamps the runtime provider', loaded?.provider === 'runtime', String(loaded?.provider))
     }
   } catch (error) {

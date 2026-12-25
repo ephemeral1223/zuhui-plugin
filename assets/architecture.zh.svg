@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1280" height="536" viewBox="0 0 1280 536" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">组会协作流程与逐项评审示例</title>
+  <desc id="desc">a，主持人界定讨论焦点，方案导师同步起草。评审导师提出意见，方案导师按需回应，原评审按需复核，最后由主持人总结。b，两条意见的示例。I01 对应的划分方法在第二版中修改，复核后问题解决。I02 对应的原句在反驳后保留，双方仍有分歧。</desc>
+  <defs>
+    <style>
+      text { font:20px Arial,"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; fill:#182832; text-anchor:middle }
+      .panel { font:bold 34px Arial,sans-serif; fill:#121b22 }
+      .heading { font-size:23px; font-weight:600 }
+      .agent { font-size:21px; font-weight:600 }
+      .chair { fill:#384f78 }
+      .author { fill:#11635c }
+      .reviewer { fill:#8c452a }
+      .note { font-size:19px; fill:#3e515d }
+      .key { font:bold 19px Arial,sans-serif; fill:#fff }
+      .rule { fill:none; stroke:#82919a; stroke-width:1.35 }
+      .line,.arr { fill:none; stroke:#283942; stroke-width:2 }
+      .arr { marker-end:url(#arrow) }
+      .chairBox { fill:#e2eaf6; stroke:#54749d; stroke-width:1.5 }
+      .authorBox { fill:#dcf0eb; stroke:#388679; stroke-width:1.5 }
+      .reviewBox { fill:#f9e8dc; stroke:#b26c44; stroke-width:1.5 }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 4.5 0 9 1.6 4.5Z" fill="#283942"/>
+    </marker>
+    <linearGradient id="zoom" x2="0" y2="1">
+      <stop stop-color="#a5b9c5" stop-opacity=".35"/><stop offset="1" stop-color="#c1d0d7" stop-opacity=".09"/>
+    </linearGradient>
+    <!-- Text fragments in the two versions share the same vertical alignment. -->
+    <g id="excerpt">
+      <rect width="210" height="178" fill="#fbfcfd" stroke="#82919a" stroke-width="1.3"/>
+      <path stroke="#bdc8ce" stroke-width="3.5" d="M16 14H194M16 24H151M16 78H162M16 89H194M16 100H127M16 154H193M16 164H155"/>
+      <rect x="11" y="111" width="188" height="32" fill="#e3eaf4"/>
+      <path stroke="#54749d" stroke-width="4" d="M12 111v32"/>
+      <text x="105" y="134">仅报告平均误差</text>
+    </g>
+  </defs>
+  <rect width="1280" height="536" fill="#fff"/>
+
+  <!-- a. The dashed boundary is expanded in b. -->
+  <g id="overview">
+    <text x="23" y="43" class="panel">a</text>
+    <g class="rule">
+      <path d="M52 54H192M244 54H520M564 54H978M1024 54H1256"/>
+    </g>
+    <text x="122" y="39" class="heading">输入</text>
+    <text x="382" y="39" class="heading">并行开场</text>
+    <text x="771" y="39" class="heading">评审与回应</text>
+    <text x="1140" y="39" class="heading">主持总结</text>
+
+    <text x="79" y="115">议题</text>
+    <text x="79" y="193">材料</text>
+    <path d="M115 102H179M115 113H157" stroke="#57758c" stroke-width="5"/>
+    <path d="M115 170H179M115 181H166M115 192H179M115 203H148" stroke="#8da5b5" stroke-width="5"/>
+    <path class="line" d="M190 88H198V204H190M198 146H221"/>
+    <path class="arr" d="M221 146V107H249"/>
+    <path class="arr" d="M221 146V185H249"/>
+    <circle cx="221" cy="146" r="3.5" fill="#283942"/>
+    <rect x="250" y="84" width="122" height="46" class="chairBox"/>
+    <rect x="250" y="162" width="122" height="46" class="authorBox"/>
+    <text x="311" y="115" class="agent chair">主持人</text>
+    <text x="311" y="193" class="agent author">方案导师</text>
+    <path class="arr" d="M372 107H412"/><path class="arr" d="M372 185H412"/>
+    <text x="464" y="114">讨论焦点</text>
+    <text x="464" y="192">方案初稿</text>
+    <path class="line" d="M516 107H536V185H516"/>
+    <circle cx="536" cy="146" r="3.5" fill="#283942"/>
+
+    <rect x="564" y="70" width="414" height="152" fill="#f8fafb" stroke="#8096a1" stroke-dasharray="7 5" stroke-width="1.6"/>
+    <path class="arr" d="M536 146H583"/>
+    <rect x="584" y="123" width="120" height="46" class="reviewBox"/>
+    <text x="644" y="154" class="agent reviewer">评审导师</text>
+    <rect x="838" y="123" width="120" height="46" class="authorBox"/>
+    <text x="898" y="154" class="agent author">方案导师</text>
+    <path class="arr" d="M704 146H837"/>
+    <text x="771" y="132" class="note">提出意见</text>
+    <path class="arr" d="M898 169V199H644V170"/>
+    <rect x="716" y="183" width="110" height="31" fill="#f8fafb"/>
+    <text x="771" y="206" class="note">按需复核</text>
+    <path class="arr" d="M644 123V94H1046V122"/>
+    <rect x="705" y="76" width="132" height="34" fill="#f8fafb"/>
+    <text x="771" y="101" class="note">无需回应</text>
+    <path class="arr" d="M958 146H1023"/>
+    <rect x="1024" y="123" width="114" height="46" class="chairBox"/>
+    <text x="1081" y="154" class="agent chair">主持人</text>
+    <path class="line" d="M1138 146H1160"/>
+    <path class="arr" d="M1160 146V107H1190"/>
+    <path class="arr" d="M1160 146V185H1190"/>
+    <circle cx="1160" cy="146" r="3.5" fill="#283942"/>
+    <text x="1225" y="114">结论</text>
+    <text x="1225" y="192">分歧</text>
+  </g>
+  <path d="M564 222 52 265H1256L978 222Z" fill="url(#zoom)"/>
+  <path class="rule" style="stroke:#bccbd2" d="M564 222 52 265M978 222 1256 265"/>
+
+  <!-- b. Illustrative review trace. The issue ID stays fixed across revisions. -->
+  <g id="review-trace">
+    <text x="23" y="303" class="panel">b</text>
+    <text x="157" y="302" class="heading">初稿 <tspan style="font:italic 23px 'Times New Roman',serif">v</tspan><tspan style="font:17px Arial" dy="5">1</tspan></text>
+    <text x="421" y="302" class="heading reviewer">评审意见</text>
+    <text x="662" y="302" class="heading author">逐项回应</text>
+    <text x="897" y="302" class="heading">修订稿 <tspan style="font:italic 23px 'Times New Roman',serif">v</tspan><tspan style="font:17px Arial" dy="5">2</tspan></text>
+    <text x="1156" y="302" class="heading reviewer">原评审复核</text>
+    <path class="rule" d="M52 318H262M317 318H525M585 318H739M792 318H1002M1059 318H1256"/>
+    <path stroke="#a7b4bb" stroke-dasharray="4 5" d="M277 425H777M1017 425H1256"/>
+
+    <use xlink:href="#excerpt" x="52" y="336"/>
+    <rect x="63" y="371" width="188" height="32" fill="#f9e5d6"/>
+    <path d="M64 371v32" stroke="#b26c44" stroke-width="4"/>
+    <text x="157" y="394">按记录随机划分</text>
+    <path class="arr" d="M262 387H311"/><path class="arr" d="M262 463H311"/>
+
+    <rect x="317" y="371" width="49" height="32" fill="#94502e"/>
+    <rect x="317" y="447" width="49" height="32" fill="#47668d"/>
+    <text x="341.5" y="394" class="key">I01</text>
+    <text x="341.5" y="470" class="key">I02</text>
+    <text x="448" y="394">同一对象跨组</text>
+    <text x="448" y="470">掩盖极端误差</text>
+    <path class="arr" d="M528 387H584"/><path class="arr" d="M528 463H584"/>
+
+    <rect x="585" y="365" width="154" height="44" class="authorBox"/>
+    <rect x="585" y="441" width="154" height="44" class="authorBox"/>
+    <text x="662" y="394" class="author">接受并修改</text>
+    <text x="662" y="470" class="author">举证反驳</text>
+    <path class="arr" d="M739 387H791"/><path class="arr" d="M739 463H791"/>
+
+    <use xlink:href="#excerpt" x="792" y="336"/>
+    <rect x="803" y="371" width="188" height="32" fill="#d9eee4"/>
+    <path d="M804 371v32" stroke="#388679" stroke-width="4"/>
+    <text x="897" y="394">按对象分组</text>
+    <path class="arr" d="M1002 387H1053"/><path class="arr" d="M1002 463H1053"/>
+
+    <rect x="1060" y="371" width="49" height="32" fill="#94502e"/>
+    <rect x="1060" y="447" width="49" height="32" fill="#47668d"/>
+    <text x="1084.5" y="394" class="key">I01</text>
+    <text x="1084.5" y="470" class="key">I02</text>
+    <text x="1185" y="394" class="agent">已解决</text>
+    <text x="1185" y="470" class="agent">保留分歧</text>
+  </g>
+</svg>

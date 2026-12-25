@@ -1,7 +1,7 @@
 {
   "name": "zuhui-plugin",
-  "version": "0.3.5",
-  "description": "组会模式：多个模型各自独立作答、互相评审、逐条回应，收敛到共识或把分歧交给你裁决。DeepSeek Harness 插件。",
+  "version": "0.4.0",
+  "description": "组会 /zuhui 默认 · /zuhui-ex 发散 · /zuhui-st 常规 · /zuhui-au 验收。按项复核修订和反驳，保留依据与终稿。",
   "keywords": [
     "dsh",
     "deepseek-harness",
@@ -12,7 +12,11 @@
     "multi-agent",
     "research"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ephemeral1223/zuhui-plugin.git"
@@ -40,7 +44,16 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icons/zuhui.svg",
-    "README.en.md"
+    "README.en.md",
+    "assets/zuhui.svg",
+    "assets/architecture.zh.svg",
+    "assets/architecture.en.svg",
+    "assets/meeting.gif",
+    "assets/roles.png",
+    "CONFIGURATION.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
@@ -64,10 +77,11 @@
     "build:client": "node scripts/build-client.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "verify:index": "node scripts/verify-index.mjs",
-    "test": "npm run verify:index && npm run verify:compat && node scripts/verify-host.mjs && node scripts/verify-client.mjs && node scripts/verify-skill.mjs && node scripts/verify-privacy.mjs && node scripts/verify-meeting.mjs",
+    "test": "npm run verify:index && npm run verify:compat && node scripts/verify-host.mjs && node scripts/verify-client.mjs && node scripts/verify-skill.mjs && node scripts/verify-privacy.mjs && node scripts/verify-meeting.mjs && node scripts/verify-protocol.mjs",
     "prepublishOnly": "npm run typecheck && npm run build && npm test && npm run verify:pack",
     "verify:compat": "node scripts/verify-compat.mjs",
-    "verify:pack": "node scripts/verify-pack.mjs"
+    "verify:pack": "node scripts/verify-pack.mjs",
+    "verify:desktop": "node scripts/verify-desktop.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0 || ~4.2.0",

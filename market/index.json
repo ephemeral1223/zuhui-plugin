@@ -12,8 +12,8 @@
         "zh": "组会模式"
       },
       "description": {
-        "en": "Several models answer independently, cross-review each other and revise in turn, converging on consensus or handing the disagreement back to you.",
-        "zh": "多个模型各自独立作答、互相评审、逐条回应，收敛到共识或把分歧交给你裁决。"
+        "en": "/zuhui default · /zuhui-ex explore ideas · /zuhui-st solve problems · /zuhui-au audit claims",
+        "zh": "/zuhui 默认 · /zuhui-ex 发展想法 · /zuhui-st 解决问题 · /zuhui-au 核查原件"
       },
       "icon": "./icons/zuhui.svg",
       "author": "ephemeral1223",
@@ -30,6 +30,16 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.4.0",
+          "publishTimestamp": 1798080449,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5"
+          }
+        },
         {
           "version": "0.3.5",
           "publishTimestamp": 1797966467,

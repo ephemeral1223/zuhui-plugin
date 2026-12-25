@@ -46,7 +46,7 @@ export interface RoleConfig {
     model: string;
     /** Human-readable persona / system-prompt hint shown to the model. */
     persona: string;
-    /** Optional max output tokens for this role's turns. */
+    /** Chair summary only. */
     maxTokens?: number;
     /**
      * Optional reasoning budget for reasoning-capable models (a free-form
@@ -64,6 +64,7 @@ export interface RoleConfig {
 export type RoleKey = 'chair' | 'mentorA' | 'mentorB';
 /** One user-added extra role (name persisted as its own component). */
 export interface ExtraRoleConfig extends RoleConfig {
+    id?: string;
     name: string;
 }
 /** Meeting-level defaults surfaced on the card. */
@@ -72,14 +73,11 @@ export interface MeetingDefaults {
     maxRounds: number;
     /** Per-meeting wall-clock budget in ms before escalation. */
     deadlineMs: number;
-    /** Default cap on tokens per model turn. */
-    maxTokensPerTurn: number;
+    defaultMode: 'regular' | 'explore' | 'audit';
     /** 角色人设风格：neutral / authentic / fantasy。 */
     personaStyle: 'neutral' | 'authentic' | 'fantasy';
     /** 每条现场记录原始文本截断上限；0 = 不截断。 */
     transcriptLimit: number;
-    /** 提示词里引用方案/最终回答的字符上限；0 = 不截断。 */
-    promptClipChars: number;
     /** 单次调用的独立超时（毫秒）；0 = 关闭（只受 deadlineMs 约束）。 */
     perCallTimeoutMs: number;
     /** 单模型可重试失败的重试次数。 */

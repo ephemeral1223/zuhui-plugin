@@ -2,6 +2,8 @@
 
 欢迎提交可复现的问题、文档更正和小范围改进。涉及泄露或权限问题时，请先读[安全反馈](./SECURITY.md)。使用虚构数据，不要上传个人 DSH 配置、对话、会议原件或完整安装日志。
 
+请确认你有权按 [MIT + NO CLAUDE（MITNC-1.0）](./LICENSE) 提供所提交的内容。
+
 ## 从干净目录构建
 
 在包含 `package.json` 的插件根目录执行。推荐 Node.js 24 和项目指定的 pnpm 11.25.0。首次安装需要获取锁文件中的开发依赖。后续测试使用本地组件及模拟模型，无需 API 密钥。源码目录如果正被桌面端引用，请在独立副本中开发和测试。
@@ -39,5 +41,7 @@ npm run verify:pack
 4. 引入第三方代码或素材时标注来源与许可，保留必要声明。新增依赖请说明原因和锁文件变化。
 
 ## English quick start
+
+Please ensure you can contribute under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE).
 
 Use Node.js 24 and the pinned pnpm version. Run the five commands above from the plugin root. Tests use a local adapter and require no model credentials. Commit regenerated `lib/` files alongside source changes. For persona changes, build the host and run `node scripts/sync-client-personas.mjs` before rebuilding. Include a minimal synthetic example, test results, relevant DSH versions and any gaps. Keep private data out of submissions. Read [Security](./SECURITY.md) before reporting a vulnerability.

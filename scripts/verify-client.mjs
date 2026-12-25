@@ -154,7 +154,7 @@ if (dictionary !== undefined) {
   )
 }
 
-record('contributes exactly one slot', slotRegistrations.length === 1, `got ${slotRegistrations.length}`)
+record('contributes settings and speech', slotRegistrations.length === 2 && slotRegistrations[1].entry.options.key==='zuhui', `got ${slotRegistrations.length}`)
 const slot = slotRegistrations[0]
 record('contributes into plugins.row.config', slot !== undefined && slot.name === 'plugins.row.config', slot && slot.name)
 if (slot !== undefined && slot.entry !== undefined) {
@@ -189,7 +189,7 @@ if (slot !== undefined && slot.entry !== undefined) {
         },
         get,
       })
-      return loadRegistered[loadRegistered.length - 1]?.options?.inject?.()
+      return loadRegistered.findLast(x=>x.options.name==='plugins.row.config')?.options?.inject?.()
     }
     // Current DSH publishes the directory on remote.models.catalog().
     const modelsFace = applyWith((name) => (name === 'remote.models' ? { catalog: async () => catalogAnswer() } : undefined))
@@ -222,7 +222,7 @@ if (slot !== undefined && slot.entry !== undefined) {
       },
       get: () => undefined,
     })
-    const bareFace = loadRegistered[loadRegistered.length - 1]?.options?.inject?.()
+    const bareFace = loadRegistered.findLast(x=>x.options.name==='plugins.row.config')?.options?.inject?.()
     let rejected = false
     try {
       await bareFace.loadModelCatalog()
@@ -301,14 +301,10 @@ if (internals !== undefined) {
   const blocked = buildOps({ 'meeting.maxRounds': { text: 'abc', clear: false } }, {})
   record('an unparseable draft reports invalid', blocked.invalid === true && blocked.ops.length === 0)
   // `SPECS` is built inside the vm context, so it is a Map from another realm:
-  // test it by shape, not with `instanceof`. The count is 37 = 9 role fields x 3
-  // roles (name, roleKind, enabled, provider, model, persona, maxTokens,
-  // reasoningEffort, agentPreset) + 10 meeting fields (personaStyle, maxRounds,
-  // deadlineMs, maxTokensPerTurn, transcriptLimit, promptClipChars,
-  // perCallTimeoutMs, maxRetries, retryBackoffMs, chairMode).
+  // Check the 25 role fields and nine meeting fields by shape.
   record(
     'the path catalogue covers every role and the meeting',
-    typeof SPECS?.size === 'number' && SPECS.size === 37,
+    typeof SPECS?.size === 'number' && SPECS.size === 34 && SPECS.has('meeting.defaultMode') && !SPECS.has('roles.mentorA.maxTokens'),
     `size=${String(SPECS?.size)}`,
   )
 
@@ -499,15 +495,13 @@ record(
 )
 
 // Only leaves that mean "inherit" may default empty — a blank anywhere else is
-// the bug this section exists to catch. `maxTokens` is blank on purpose: its
-// fallback is the meeting-level `maxTokensPerTurn`, and a default here would
-// always be present in the parsed config and shadow that field. `persona` is
+// the bug this section exists to catch. `persona` is
 // blank by design: the persona is derived from `meeting.personaStyle`
 // plus any plugin-stored override, so a static role default would fight the
 // style selector (and must not show a pre-baked persona in the form).
 // `agentPreset` IS here since the plugin stopped shipping presets: an empty
 // value means "inherit the session preset".
-const EMPTY_BY_DESIGN = /\.(provider|model|reasoningEffort|maxTokens|persona|agentPreset)$/
+const EMPTY_BY_DESIGN = /\.(provider|model|reasoningEffort|persona|agentPreset)$/
 const unexpectedlyEmpty = Object.keys(defaults).filter(
   (path) => !EMPTY_BY_DESIGN.test(path) && (defaults[path] === '' || defaults[path] === undefined),
 )
@@ -517,20 +511,18 @@ record(
   unexpectedlyEmpty.join(', '),
 )
 
-// The other half of that rule: a blank role `maxTokens` must actually fall back
-// to the meeting value through the production read path, or the field the user
-// can edit under 会议参数 does nothing.
+// A legacy per-turn limit must no longer change any stage.
 let cascadeOk = false
 let cascadeDetail
 try {
   const onlyMeeting = host.Config({ meeting: { maxTokensPerTurn: 40000 } })
   const loaded = await tool.loadConfig({ fiber: { config: onlyMeeting } })
-  cascadeOk = loaded.roles.length > 0 && loaded.roles.every((role) => role.maxTokens === 40000)
+  cascadeOk = loaded.roles.length > 0 && loaded.roles.every((role) => role.maxTokens === (role.id==='chair'?12000:0))
   cascadeDetail = JSON.stringify(loaded.roles.map((role) => [role.id, role.maxTokens]))
 } catch (error) {
   cascadeDetail = String(error && error.message)
 }
-record('a blank role maxTokens inherits the meeting-level value', cascadeOk, cascadeDetail)
+record('legacy global limit is ignored', cascadeOk, cascadeDetail)
 
 // ── 6. the style mechanism must be visible and byte-consistent ──────────
 // The client half mirrors the host's three-style persona system. These checks
@@ -615,6 +607,15 @@ const ROLES3 = ['chair', 'mentorA', 'mentorB']
   )
 }
 
+const stream = client.__internals.speechStream()
+const sample = JSON.stringify({answer:'中文"引文"\n公式 Δx 与 `code`',items:[{why:'说明'}]})
+let mid
+for(let i=0;i<=sample.length;i++){
+  const view=stream(sample.slice(0,i))
+  if(i===16) mid=view.partial
+}
+record('stream shows partial Chinese and decodes escaped tokens',mid?.includes('中文')&&stream(sample).rows[0]?.[1]===JSON.parse(sample).answer)
+record('retry clears previous stream',stream('{"answer":"新').rows.length===0)
 const failures = checks.filter((check) => check.ok !== true)
 const allPass = failures.length === 0
 console.log(JSON.stringify({ allPass, checks, failures }, null, 2))

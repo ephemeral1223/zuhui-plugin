@@ -59,3 +59,8 @@ credentials.*
 *.kdbx
 .pnpm-debug.log*
 .pnpmfile.cjs
+
+# Local acceptance reports and worktree handoff notes
+/升级信息-*.md
+/*-真机验收与费用对照.md
+/*-费用明细.json

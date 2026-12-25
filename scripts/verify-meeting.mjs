@@ -19,8 +19,8 @@ const record = (role, ok, detail) => checks.push({ role, ok, error: ok ? undefin
 
 const CHAIR = { restated: 'R-TOPIC', focusPoints: ['F1'], speakingOrder: ['mentorA'], risks: ['X'] }
 const ANSWER = { answer: 'ANSWER-1：保留对照组。', claims: ['c1'], assumptions: ['a1'], uncertainties: ['u1'], confidence: 'medium' }
-const REVIEW = { targets: [{ target: 'mentorA', verdict: 'partially_agree', issues: [{ id: 'i1', severity: 'medium', type: 'logic', quote: 'ANSWER-1', why: 'W1', fix: 'F1' }] }], noIssuesReason: '' }
-const RESPOND = { responses: [{ issueKey: 'mentorB:i1', stance: 'accept', reason: 'ok' }], patches: [], append: '', changeSummary: 's', changed: true }
+const REVIEW = { targets: [{ proposalId:'P01', revision:1, verdict:'agree', issues: [{ id: 'i1', severity: 'medium', type: 'logic', quote: 'ANSWER-1', why: 'W1', fix: 'F1' }] }], noIssuesReason: '' }
+const RESPOND = { proposalId:"P01",baseRevision:1, responses: [{ issueId:'I01', stance: 'accept', reason: 'ok' }], patches: [], append: '', changeSummary: 's', changed: true }
 const SUMMARY = { verdict: 'V-结论', consensus: ['C1'], disagreements: [], evidence: ['E1'], actions: ['A1'], questionsForUser: [], confidence: 'high', caveats: [] }
 const STAGES = [['chair', '阶段0'], ['answer', '阶段1'], ['review', '阶段2'], ['respond', '阶段3'], ['summary', '阶段4']]
 
@@ -38,9 +38,9 @@ async function runMeetingOnce({ abortAtRespond = false } = {}) {
   const mod = await import(new URL('../lib/index.js', import.meta.url).href)
   const ctx = {
     fiber: { config: { roles: {}, meeting: { maxRetries: 0, maxRounds: 1, perCallTimeoutMs: 5000, deadlineMs: 120000 } } },
-    tools: { register: (spec) => specs.set(spec.name, spec) },
+    tools: { guard:()=>{}, register: (spec) => specs.set(spec.name, spec) },
     inject: () => {}, logger: () => {}, on: () => {}, effect: () => {},
-    subagents: {
+    subagents: {rootOf:()=>{},
       startActivation: (spec) => {
         const stage = stageOf(spec?.prompt?.[0]?.text)
         prompts[stage] = String(spec?.prompt?.[0]?.text || '')
@@ -48,7 +48,7 @@ async function runMeetingOnce({ abortAtRespond = false } = {}) {
         if (abortAtRespond && stage === 'respond') controller.abort()
         const payload = { chair: CHAIR, answer: ANSWER, review: REVIEW, respond: RESPOND, summary: SUMMARY }[stage]
         return {
-          result: Promise.resolve({ output: [{ type: 'text', text: JSON.stringify(payload) }], stopReason: 'completed' }),
+          childId:spec.childId,result: Promise.resolve({ output: [{ type: 'text', text: JSON.stringify(payload) }], stopReason: 'completed' }),
           dispose: async () => {},
         }
       },
@@ -101,9 +101,7 @@ let aborted
 try {
   // 构建产物必须真的把材料块接进每一段（防止改了 src 忘了 build）。
   const emitted = await readFile(join(rootDir, 'lib', 'tool.js'), 'utf8')
-  const wired = (emitted.match(/materialsBlock\(/g) || []).length
-  record('lib/tool.js threads materialsBlock into every stage prompt', wired >= 5, 'materialsBlock( occurrences = ' + wired)
-
+  record('compiled protocol is wired',emitted.includes('protocol.prompt('))
   happy = await runMeetingOnce({})
   for (const stage of ['chair', 'answer', 'review', 'respond', 'summary']) {
     record('materials reach the ' + stage + ' prompt', (happy.prompts[stage] || '').includes('MATERIAL-TOKEN-42'), 'MATERIAL-TOKEN-42 absent')
@@ -114,14 +112,14 @@ try {
   // A failed review must report the budget actually sent to the model.
   const start = happy.ctx.subagents.startActivation
   happy.ctx.subagents.startActivation = spec => stageOf(spec.prompt[0].text) === 'review'
-    ? { result: Promise.resolve({ output: [], stopReason: 'max-tokens' }), dispose: async () => {} }
+    ? { childId:spec.childId,result: Promise.resolve({ output: [], stopReason: 'max-tokens' }), dispose: async () => {} }
     : start(spec)
   happy.ctx.fiber.config.roles.mentorB = { maxTokens: 40000 }
   const limited = await happy.specs.get('zuhui').execute({ topic: 'review budget' }, happy.exec)
   happy.ctx.subagents.startActivation = start
   delete happy.ctx.fiber.config.roles.mentorB
-  record('a truncated review reports the effective limit', limited.status === 'error' &&
-    limited.errors.some(message => message.includes('maxTokens=16000')), JSON.stringify(limited.errors))
+  record('a truncated review reports the effective limit', limited.status === 'degraded' &&
+    limited.errors.some(message => message.includes('maxTokens=默认')), JSON.stringify(limited.errors))
 
   aborted = await runMeetingOnce({ abortAtRespond: true })
   record('a failed summary is degraded, never consensus', aborted.value.status === 'degraded', String(aborted.value.status))

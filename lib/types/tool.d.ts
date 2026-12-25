@@ -3,6 +3,7 @@
  * supplies the tools and subagent services. Meeting records include inputs,
  * role outputs and errors, so treat them as private workspace data.
  */
+export { applyPatches, revisedFrom } from './protocol.js';
 export declare const name = "zuhui";
 export declare const inject: string[];
 export type PersonaStyle = 'neutral' | 'authentic' | 'fantasy';
@@ -23,12 +24,10 @@ export declare const DEFAULT_PERSONAS: Personas;
 interface CodeDefaults {
     maxRounds: number;
     deadlineMs: number;
-    maxTokensPerTurn: number;
+    defaultMode: string;
     subagentProvider: string;
     outputDir: string;
     transcriptLimit: number;
-    /** 提示词里引用方案/最终回答的字符上限；0 = 不截断。 */
-    promptClipChars: number;
     /** 单次子 agent 调用的超时（毫秒）。0 = 关闭单次超时，只受 deadlineMs 约束。 */
     perCallTimeoutMs: number;
     /** 单个候选模型在可重试失败下的重试次数（不含首次）。 */
@@ -38,8 +37,11 @@ interface CodeDefaults {
     /** 主席与初稿的调度方式：concurrent=并行（默认，省一段）；separate=先主席后初稿。 */
     chairMode: string;
 }
-/** 某一段实际可用的 maxTokens：取 role/会议上限与阶段上限的较小者。 */
-export declare function tokenBudgetFor(stage: string, roleMax: number, meetingMax: number): number;
+export declare function tokenBudgetFor(stage: string, summaryLimit: number, capability?: {
+    maxOutputTokens: number;
+    available?: number;
+    supportsMaxTokens: boolean;
+}): number;
 /** 保留给引用早期工具版本标记的调用方。 */
 export declare const TOOL_SYNC_VERSION = 6;
 interface Role {
@@ -62,52 +64,18 @@ interface Role {
     agentPreset?: string;
 }
 interface Config {
+    summaryBudget: number;
+    warnings: string[];
     defaults: Partial<CodeDefaults>;
     roles: Role[];
 }
 /** 把主席的拆题结果拼成一段可插入提示词的文字；全空时返回空串（join_lines 会跳过）。 */
 export declare function chairFocusBlock(restated: string, focusPoints: string[], risks: string[]): string;
-export interface Patch {
-    anchor: string;
-    replace: string;
-}
-export interface PatchReport {
-    /** 成功应用的数量。 */
-    applied: number;
-    /** 没找到锚点、被跳过的补丁（附原因）。 */
-    skipped: {
-        anchor: string;
-        reason: string;
-    }[];
-    /** 应用后的正文。 */
-    text: string;
-    /** 实际生效方式。 */
-    mode: 'patch' | 'full-rewrite';
-}
-/**
- * 把"锚点替换"补丁应用到上一版正文上。
- *
- * 规则刻意保守：
- *   - 锚点必须在正文里**逐字**出现，否则跳过并记录（不做模糊匹配——模糊匹配会把方案改烂）；
- *   - 每个锚点只替换**第一次**出现的位置；
- *   - `replace` 为空串 = 删除该段；
- *   - `append` 非空时追加到末尾。
- *
- * 纯函数、导出以便测试。
- */
-export declare function applyPatches(previous: unknown, patches: unknown, append: unknown): PatchReport;
-/**
- * 从一次修订的输出里取回新正文。
- *
- * 优先补丁；模型若无视契约直接给了 `revisedAnswer`，就整段采用（向后兼容）。
- * 两条路都走不通（补丁全跳过、又没有 revisedAnswer）时，保留上一版——宁可不改，也不要改坏。
- */
-export declare function revisedFrom(previous: unknown, parsed: any): PatchReport;
 /** 一次调用的失败归类。纯函数，导出以便 verify-host 断言。 */
 export interface FailureVerdict {
     /** 同一候选模型是否值得原样重试。 */
     retryable: boolean;
-    kind: 'network' | 'rate-limit' | 'upstream' | 'auth' | 'bad-request' | 'timeout' | 'max-tokens' | 'aborted' | 'route-denied' | 'preset' | 'parse' | 'breaker' | 'unknown';
+    kind: 'network' | 'rate-limit' | 'upstream' | 'auth' | 'bad-request' | 'timeout' | 'max-tokens' | 'aborted' | 'route-denied' | 'preset' | 'parse' | 'breaker' | 'unknown' | 'capacity' | 'isolation';
     /** 给用户看的一句话：是什么 + 下一步做什么。 */
     advice: string;
 }
@@ -167,6 +135,7 @@ export declare function resumeArgsFrom(record: any): {
     maxRounds?: number;
     peers?: string[];
 };
+/** 截断长文本用于展示（完整内容始终保存在会议记录里）。 */
 /**
  * 读取角色配置。优先级（设计文档 11.2 / M5）：
  *   1) ctx.settings 里的 `zuhui` 命名空间（由设置卡片写入）——最高优先；
@@ -219,11 +188,6 @@ export declare const ROLE_TEMPLATES: readonly {
 export declare function unifyPersonaStyle(value: unknown): PersonaStyle;
 /** 内置预设人设：按角色 id + 风格取文本，缺省回退到 `neutral`。 */
 export declare function personaFor(id: 'chair' | 'mentorA' | 'mentorB', style: PersonaStyle): string;
-/**
- * 判断一段用户人设文本是否与「某个风格下的该角色预设人设」完全一致。
- * 本插件只覆盖 chair/mentorA/mentorB 三套风格预设（extra 无风格预设，
- * 永远按用户文本处理）。
- */
 export declare function isPresetPersona(id: string, text: string): boolean;
 /** The route and per-turn output budget one role actually runs with. */
 export interface EffectiveRole {
@@ -316,21 +280,7 @@ export declare function stableExec(exec: any): any;
  * 所以插件重载、进程切换都不影响（旧条目照常出现在同一边界上）。
  */
 export declare function timelineLines(record: any): string[];
-/**
- * 在纪要顶部生成醒目的"状态块"，好让失败立刻被发现。没有失败阶段时返回空串。
- *
- * 致命失败优先：一旦本场被 {@link failMeeting} 中止，标题从"有角色未完成"升级为
- * "本场已中止"，并把路由、preset、原因和修法一次说清——用户不需要再去猜是哪个角色的
- * 哪个配置错了。
- */
-/**
- * 从落盘记录推断会议状态（进程重启后 zuhui_status 只剩这条路可走）。
- *
- * 早先返回 'finished' / 'interrupted'：既不在 status 词表里，也丢掉了「有没有结论」
- * 这个唯一要紧的事实——用户看到的只是「结束了」。判据与 runMeeting 一致：没有
- * 主持的 VERDICT 就是 degraded，有 VERDICT 才按收敛与否分 consensus / disagreement。
- */
+export declare function delivery(r: any, status: string, limit?: number): string;
 export declare function recordStatus(record: any): string;
 export declare function failureStatusBlock(record: any): string;
 export declare function apply(ctx: any, applyConfig?: any): void;
-export {};

@@ -24,7 +24,7 @@ const rootDir = join(here, '..')
 const sourcePath = join(rootDir, 'src', 'client', 'index.js')
 const outPath = join(rootDir, 'lib', 'client.js')
 
-const source = await readFile(sourcePath, 'utf8')
+const source = await readFile(join(rootDir,'src/client/speech.js'),'utf8') + '\n' + await readFile(sourcePath, 'utf8')
 const pkg = JSON.parse(await readFile(join(rootDir, 'package.json'), 'utf8'))
 
 if (pkg?.dsh?.client?.platform !== 'web') {
@@ -38,7 +38,7 @@ if (pkg?.exports?.['./client'] === undefined) {
 const indent = (text, tabs) => {
   const pad = '\t'.repeat(tabs)
   return text
-    .split('\n')
+    .split(/\r?\n/)
     .map((line) => (line.length === 0 ? line : pad + line))
     .join('\n')
 }

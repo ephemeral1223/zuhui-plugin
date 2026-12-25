@@ -54,7 +54,7 @@ export interface RoleConfig {
   model: string
   /** Human-readable persona / system-prompt hint shown to the model. */
   persona: string
-  /** Optional max output tokens for this role's turns. */
+  /** Chair summary only. */
   maxTokens?: number
   /**
    * Optional reasoning budget for reasoning-capable models (a free-form
@@ -74,6 +74,7 @@ export type RoleKey = 'chair' | 'mentorA' | 'mentorB'
 
 /** One user-added extra role (name persisted as its own component). */
 export interface ExtraRoleConfig extends RoleConfig {
+  id?: string
   name: string
 }
 
@@ -83,14 +84,13 @@ export interface MeetingDefaults {
   maxRounds: number
   /** Per-meeting wall-clock budget in ms before escalation. */
   deadlineMs: number
-  /** Default cap on tokens per model turn. */
-  maxTokensPerTurn: number
+
+  defaultMode: 'regular' | 'explore' | 'audit'
   /** 角色人设风格：neutral / authentic / fantasy。 */
   personaStyle: 'neutral' | 'authentic' | 'fantasy'
   /** 每条现场记录原始文本截断上限；0 = 不截断。 */
   transcriptLimit: number
-  /** 提示词里引用方案/最终回答的字符上限；0 = 不截断。 */
-  promptClipChars: number
+
   /** 单次调用的独立超时（毫秒）；0 = 关闭（只受 deadlineMs 约束）。 */
   perCallTimeoutMs: number
   /** 单模型可重试失败的重试次数。 */
@@ -154,10 +154,8 @@ const roleSchema = (template: (typeof ROLE_TEMPLATES)[number]): Schema<RoleConfi
     provider: vol(z.string().default('')),
     model: vol(z.string().default('')),
     persona: vol(z.string().default('')),
-    // No default on purpose. A default here is always present in the parsed
-    // config, so it would shadow the meeting-level `maxTokensPerTurn` and make
-    // that field silently do nothing. Blank means "inherit the meeting value".
-    maxTokens: vol(z.number().step(1).min(1)),
+
+    ...(template.id === 'chair' ? { maxTokens: vol(z.number().step(1).min(1).default(12000)) } : {}),
     reasoningEffort: vol(z.string().default('')),
     agentPreset: vol(z.string().default(template.preset)),
   })
@@ -186,7 +184,8 @@ const ExtraRoleSchema: Schema<ExtraRoleConfig> = z.object({
   provider: z.string().default(''),
   model: z.string().default(''),
   persona: z.string().default(''),
-  maxTokens: z.number().step(1).min(1).default(4000),
+  id: z.string().default(''),
+  agentPreset: z.string().default(''),
   reasoningEffort: z.string().default(''),
   name: z.string(),
 })
@@ -200,17 +199,16 @@ export const Config: Schema<ZuhuiConfig> = z.object({
   }),
   extraRoles: z.array(ExtraRoleSchema).default([]),
   meeting: z.object({
-    maxRounds: vol(z.number().step(1).min(1).max(4).default(2)),
-    deadlineMs: vol(z.number().step(1).min(30000).default(1800000)),
-    maxTokensPerTurn: vol(z.number().step(1).min(256).default(4000)),
+    maxRounds: vol(z.number().step(1).min(1).max(4).default(3)),
+    deadlineMs: vol(z.number().step(1).min(30000).default(5400000)),
+    defaultMode: vol(z.union([z.const('regular'), z.const('explore'), z.const('audit')]).default('regular')),
     /** 角色人设风格：决定三个角色的预设人设与语气。 */
     personaStyle: vol(z.union([z.const('neutral'), z.const('authentic'), z.const('fantasy')]).default('neutral')),
     /** 每条现场记录的原始文本截断上限；0 = 不截断。 */
     transcriptLimit: vol(z.number().step(1).min(0).default(20000)),
-    /** 提示词里引用方案/最终回答的字符上限；0 = 不截断。 */
-    promptClipChars: vol(z.number().step(1).min(0).default(30000)),
+
     /** 单次调用的独立超时；0 = 关闭（只受 deadlineMs 约束）。 */
-    perCallTimeoutMs: vol(z.number().step(1).min(0).default(360000)),
+    perCallTimeoutMs: vol(z.number().step(1).min(0).default(600000)),
     /** 单模型可重试失败的重试次数。 */
     maxRetries: vol(z.number().step(1).min(0).max(5).default(2)),
     /** 退避基数（毫秒）。 */
@@ -228,12 +226,22 @@ export const Config: Schema<ZuhuiConfig> = z.object({
  */
 export const DEFAULT_CONFIG: ZuhuiConfig = {
   roles: {
-    chair: { enabled: true, provider: '', model: '', persona: '', maxTokens: 4000, agentPreset: '' },
-    mentorA: { enabled: true, provider: '', model: '', persona: '', maxTokens: 4000, agentPreset: '' },
-    mentorB: { enabled: true, provider: '', model: '', persona: '', maxTokens: 4000, agentPreset: '' },
+    chair: { enabled: true, provider: '', model: '', persona: '', maxTokens: 12000, agentPreset: '' },
+    mentorA: { enabled: true, provider: '', model: '', persona: '', agentPreset: '' },
+    mentorB: { enabled: true, provider: '', model: '', persona: '', agentPreset: '' },
   },
   extraRoles: [],
-  meeting: { maxRounds: 2, deadlineMs: 1800000, maxTokensPerTurn: 4000, personaStyle: 'neutral', transcriptLimit: 20000, promptClipChars: 30000, perCallTimeoutMs: 360000, maxRetries: 2, retryBackoffMs: 2000, chairMode: 'concurrent' },
+  meeting: {
+    maxRounds: 3,
+    deadlineMs: 5400000,
+    defaultMode: 'regular',
+    personaStyle: 'neutral',
+    transcriptLimit: 20000,
+    perCallTimeoutMs: 600000,
+    maxRetries: 2,
+    retryBackoffMs: 2000,
+    chairMode: 'concurrent',
+  },
 }
 
 // Cross-field validation the old schema-based settings write used
@@ -284,14 +292,16 @@ export function apply(ctx: Context, _rawConfig: Partial<ZuhuiConfig>): void {
   // Scope updates can settle asynchronously. Trace only Zuhui's visibility.
   const probe = (phase: string): void => {
     try {
-      const probeTools = (ctx as Context & {
-        tools?: {
-          get?: (name: string, scope?: unknown) => unknown
-          schemas?: (scope?: unknown) => { name: string }[]
+      const probeTools = (
+        ctx as Context & {
+          tools?: {
+            get?: (name: string, scope?: unknown) => unknown
+            schemas?: (scope?: unknown) => { name: string }[]
+          }
         }
-      }).tools
+      ).tools
       const resolved = Boolean(probeTools?.get?.('zuhui'))
-      const names = (probeTools?.schemas ? probeTools.schemas(undefined).map((s: { name: string }) => s.name) : [])
+      const names = probeTools?.schemas ? probeTools.schemas(undefined).map((s: { name: string }) => s.name) : []
       trace(`zuhui: probe[${phase}] get('zuhui')=${resolved} schemasContainsZuhui=${names.includes('zuhui')}`)
     } catch {
       trace(`zuhui: read-back probe[${phase}] failed`)
