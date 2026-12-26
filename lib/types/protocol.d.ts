@@ -10,7 +10,7 @@ export declare function entry(topic: string, mode: unknown, fallback: unknown, c
     topic: string;
     mode: Mode;
 };
-export declare function prompt(r: any, role: any, stage: string, round: number, input: any): string;
+export declare function prompt(r: any, role: any, stage: string, round: number, input: any, toolPolicy?: string): string;
 export declare const text: (v: any) => v is string;
 export declare function normalize(stage: string, d: any, mode: string): any;
 export declare function valid(stage: string, d: any, q: any, topic: string): boolean;

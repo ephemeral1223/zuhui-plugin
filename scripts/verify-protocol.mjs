@@ -604,3 +604,84 @@ assert.equal(valid('review', { targets: [target], alternative: { ...route, targe
 assert.equal(valid('review', { targets: [target], alternative: { ...route, targetIds: ['P01'] } }, reviewCase, '核验'), true)
 assert.match(brief('review'), /每条贡献都须填写非空 evidence/)
 assert.match(brief('review'), /targetIds 只填 proposalId，不拼接修订号/)
+
+// 0.4.3: Keep all stages on subagents for live speech cards while shielding every child
+// with suppressRuntimeContext() + high-priority zuhui-isolation section.
+{
+  let subagentCalls = 0
+  let suppressed = 0
+  const sections = []
+  const shieldDir = await mkdtemp(resolve('.verify/shield-'))
+  try {
+    const shieldTools = new Map()
+    let onCreated
+    const shieldCtx = {
+      tools: {
+        register: (spec) => shieldTools.set(spec.name, spec),
+        guard: () => () => {},
+      },
+      on: (event, fn) => {
+        if (event === 'agent/created') onCreated = fn
+      },
+      subagents: {
+        rootOf: (a) => a,
+        startActivation: async (spec) => {
+          subagentCalls++
+          onCreated?.({
+            agent: {
+              id: spec.childId,
+              ctx: {
+                systemPrompt: {
+                  suppressRuntimeContext: () => {
+                    suppressed++
+                  },
+                  section: (s) => sections.push(s),
+                },
+                tools: {
+                  names: () => ({ restrictable: new Set(['read', 'send_message']) }),
+                  restrict: () => {},
+                },
+              },
+            },
+          })
+          const [, stage, roleId, round] = /```zuhui (\S+) (\S+) (\S+)/.exec(spec.prompt[0].text) || []
+          const payload =
+            stage === 'chair'
+              ? { restated: '设计治理思路' }
+              : stage === 'answer'
+                ? { answer: '完整的微生物原位治理方案与原理说明' }
+                : stage === 'review'
+                  ? { targets: [{ proposalId: 'P01', revision: 1, verdict: 'agree', noIssuesReason: '原理与步骤一致' }] }
+                  : { verdict: '因为池塘污染负荷高，因此先截污复氧，再通过生物膜耦合脱氮。' }
+          return {
+            childId: spec.childId,
+            dispose: () => {},
+            result: Promise.resolve({
+              stopReason: 'completed',
+              output: [{ type: 'text', text: '```zuhui ' + stage + ' ' + roleId + ' ' + round + '\n' + JSON.stringify(payload) + '\n```' }],
+            }),
+          }
+        },
+      },
+    }
+    apply(shieldCtx, { meeting: { perCallTimeoutMs: 5000, deadlineMs: 30000, maxRetries: 0 } })
+    const shieldExec = {
+      agent: {
+        ctx: shieldCtx,
+        session: { header: { cwd: shieldDir, agentPreset: 'basic' } },
+        model: { current: () => ({ provider: 'deepseek', model: 'deepseek-chat' }) },
+      },
+    }
+    const res = await shieldTools.get('zuhui').execute(
+      { topic: '某池塘富营养化，请根据微生物原理设计治理方案。生成方案文档直接存入项目文件夹', mode: 'regular' },
+      shieldExec,
+    )
+    assert.equal(res.status, 'consensus')
+    assert.equal(subagentCalls, 4)
+    assert.equal(suppressed, 4)
+    assert.equal(sections.length, 4)
+    assert.ok(sections.every((s) => s.name === 'zuhui-isolation' && s.order === 999999))
+  } finally {
+    await rm(shieldDir, { recursive: true, force: true })
+  }
+}

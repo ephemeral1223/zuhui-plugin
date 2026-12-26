@@ -58,9 +58,11 @@ const formats = [
   'proposalId、baseRevision、responses:[{issueId,stance:accept|reject|needs_evidence,reason,evidence,producerCondition,requiredEvidence}]，逐项说明。alternativeResponses:[{alternativeId,targetId,decision:merge|adopt|reject|needs_more_info,reason}]，contributionResponse 字符串。修改用 patches:[{issueId或alternativeId,anchor,replace}]（原稿唯一且互不重叠）及 append 字符串配 appendIds 数组。默认省略 revisedAnswer。只有无法局部修改时才用 revisedAnswer 整稿，此时必须省略 patches、append、appendIds。混用会拒绝全部改动。changeSummary 说明变化。不得自称已复核。',
   'verdict 直接回答并写清条件，依据紧邻判断，按论证自然展开。discussionHighlights:[{original,change,evidence,stageId}] 追溯真实发言变化。consensus、disagreements、evidence、actions、questionsForUser、caveats 为字符串数组，confidence 字符串。说明双方前提、核查范围、反例和可选路线取舍，缺失理由写未说明。合并去重缺口，剔除已知项，用户补充与裁决放 questionsForUser，实验与查证放 actions，各写影响及补充前可用范围。',
 ]
-export function prompt(r: any, role: any, stage: string, round: number, input: any) {
+export function prompt(r: any, role: any, stage: string, round: number, input: any, toolPolicy?: string) {
   const i = ['chair', 'answer', 'review', 'respond', 'summary'].indexOf(stage)
   const mode: Mode = r.mode
+  const readToolsOn = toolPolicy !== undefined ? toolPolicy === 'read' : i > 0 && i < 4 && round <= 1
+  const designQuestion = mode !== 'audit' && !r.evidenceRefs?.length && !/(?:当前目录|工作区|源码|README|results\.csv|package\.json|\.[a-z0-9]{1,4}\b)/i.test(String(r.topic || ''))
   return [
     '【组会 · 阶段' +
       i +
@@ -87,12 +89,20 @@ export function prompt(r: any, role: any, stage: string, round: number, input: a
     '用户人设：' + role.persona,
     '本场任务：' + tasks[mode][i],
     mode === 'audit' ? '缺少原件仅讨论核查方法和判据，明确原件尚未核验，禁止生成替代原件。' : '',
-    i === 1
-      ? '没有最低字数。用户明确指定范围和深度时按要求写。默认只解决眼前问题，先给一套首选做法。行文按“结论与做法 → 依据与原理 → 边界与风险”推进，不同段落按内在逻辑关系划分，多用因果、转折、递进等逻辑连接词，避免孤立堆砌句子。执行步骤用正面、肯定的动作指令，把禁用项和免责边界集中收拢到文末小节，不要在每一步后反复打补丁。读者已经知道下一步怎么做就收笔，不扩写相邻主题、教程或多个备选版本。复杂论证按需要展开，保留关键证据、适用条件、反例和安全提醒。交稿前核对数字和结论，删掉草算、自我纠正和已推翻的说法。各字段不要复制正文。'
+    designQuestion && i > 0
+      ? '本场属于方案设计或原理推演题（非项目原件验收）：把题干给出的数值和场景视为既定前提；若发现明显异常的参数，用一两句话点破提醒即可，随后直接按题干条件痛快展开完整设计与机理解释，不要反复用“缺少原始检测报告、未开展现场试验、不能承诺固定工期、最终用途未确认”等免责套话打断论述。'
       : '',
-    i === 2 ? '只提会影响答案或执行的问题。不要为了全面要求作者扩写题外内容。发现重复或无关段落，建议删减。' : '',
+    i === 1
+      ? '没有最低字数。用户明确指定范围、深度或要求完整方案文档时，应把关键原理、鉴别/设计要点与实施步骤写透，不要过早收笔；简单问题则简短直接回答。写作时像高水平导师面对面讲透思路：不同段落按内在逻辑关系划分，多用因为、因此、不过、进一步、换句话说、与此同时等因果、转折、递进连接词，把原理解释自然揉进每一步“为什么这么设计”里；涉及多对象对比（如多菌种鉴别、多工况用药、分阶段计划）时，主动配合 1–2 张清晰紧凑的 Markdown 对比表提升信息密度；禁止用“核心判断：”“推荐路线：”“所用原理：”“规模与工期：”“红线：”这种加粗标签加冒号的填表提纲分段，也不要在一句话里用多个分号和多层括号硬塞参数。执行步骤正面表达，最关键的实操边界只在文末自然交代一次。交稿前核对数字和结论，删掉草算、自我纠正和已推翻的说法。各字段不要复制正文。'
+      : '',
+    i === 2
+      ? '只提会真正影响方案对错、原理准确性或可执行性的实质问题。不要为了全面要求作者扩写题外内容，发现重复、堆砌免责声明或无关段落时建议删减。' +
+        (designQuestion
+          ? '对方案设计题，不要把“没给现场实测报告/不能承诺工期/需要主管审批”当成高严重度问题刷屏，把精力集中在原理漏洞、工艺衔接、隐含假设冲突和计算核对上。'
+          : '')
+      : '',
     i === 3
-      ? '只改有必要的原句，能替换就不追加。删去重复和无关内容。解释修改的理由写在 responses，不在正文重复评审过程。修订时把评审指出的限制、停工条件和免责边界集中归并到边界小节，不要在正文的每个操作步骤后面反复插入“不能承诺……”“不是……标准”之类的防御性补丁，保持段落间的因果、转折、递进逻辑连贯。合并后的全文以够用为准，没有最低字数。'
+      ? '只改有必要的原句，能替换就不追加。删去重复和无关内容。解释修改的理由写在 responses，不在正文重复评审过程。修订后保持行文自然连贯，多用因果、转折、递进衔接段落，不要在每个步骤后反复打“不能承诺……”“不是……标准”“须由现场实测反推”之类的防御性补丁，把真正要紧的边界收在文末平实交代。合并后的全文以够用为准，没有最低字数。'
       : '',
     // Keep large numbers out of short tasks. Only remind the producer when
     // the existing draft approaches the long-form guidance.
@@ -102,9 +112,9 @@ export function prompt(r: any, role: any, stage: string, round: number, input: a
     i === 2 && round > 1
       ? '逐项核对 pending 的修改和反驳，在 verifications 里原样带回四个关联字段，沉默不算通过。能继续修改的部分解决项，请写明未改到的具体原文、影响和修法。仅新增有具体依据且影响核心结论的独立问题，说明 newEvidence 和 impact。'
       : '',
-    i > 0 && i < 4 && round <= 1
+    readToolsOn
       ? '仅可按授权读取和检索。用户要求结合当前项目、文件夹或工作区时，先用 glob 定位相关文件，再用 read 读取必要内容，不能只看文件名。只查与问题有关的文件，避开凭据、私密配置和 .zuhui 历史，遵守用户明确的范围和禁读要求。若宿主仅提供 run_code，使用它调用 tools.glob、tools.read 等授权工具，不要执行系统命令。若前面角色未能读取，首轮评审应独立尝试核对。失败时如实说明尝试和原因。evidenceRefs:[{source,excerpt,claim,limitations,kind:checked|quoted|lead}] 标明亲查、转述或线索。'
-      : '工具关闭，复用已有依据。',
+      : '工具关闭，基于已有信息与专业知识直接作答，复用已有依据。',
     mode === 'regular' && i > 0 && i < 4
       ? '可附 potentialInsights:[{idea,reason,sourceQuote}]，引文须来自本次发言正文。'
       : '',
@@ -112,7 +122,7 @@ export function prompt(r: any, role: any, stage: string, round: number, input: a
       ? '可用 evidenceUpdates:[{issueId,sourceQuote,scope}] 引用已给材料中找到的原话，说明具体解决了哪个缺口。仍需实测的效果单列 requiredEvidence。'
       : '',
     i === 4
-      ? 'verdict 是直接交给提问者的完整答复，其他字段留给纪要。第一句回答他最想知道的事，接着说明怎么做与为什么。用自然的第二人称，不同段落按内在逻辑关系划分，多用因果、转折、递进等逻辑连接词，保持清晰的行文层次和推进节奏。正面阐述做法与依据，禁止在每一段后反复附带“不能承诺……”“这不是……”等防御性免责补丁；把需要警惕的前提限制与停工或改向红线集中收拢到文末“边界与红线”中一次说清，少用“不要……以免……”的否定套话，优先用正面替代动作表达。要计划就先给一套能照做的安排，涉及多阶段、多步骤或对照条件时用清晰的小标题、列表或紧凑表格分层呈现，核对所有数字和硬约束，解释与表格逐项一致。若余量已分配，就不能再当作可用余量。只保留真正需要选择的备选项。要判断就把关键证据放在判断旁。不要复述议题或汇报开会过程，不写方案编号、角色、修订号、共识状态或待裁决清单。disagreements 只收录仍有人坚持的对立判断，没有就返回空数组。已接受但待复核的修改、个人偏好、缺少数据不算争论。实际分歧解释选择的后果，缺信息时先给可用做法，不把所有未知都变成追问。'
+      ? 'verdict 是直接交给提问者的完整答复，其他字段留给纪要。像一位思路清晰的导师面对面把方案和原理讲透，不要写成公文提纲或法务免责报告。当议题要求完整方案文档或系统阐述多类对象时，充分保留方案导师经多轮精修沉淀下来的核心机理、鉴别要点、关键参数与实施步骤，不要过度压缩；涉及多对象对照或分阶段安排时，主动用 1–2 张清晰紧凑的 Markdown 对比表配合连贯段落呈现。严禁用“核心判断：”“推荐路线：”“所用原理：”“规模与工期：”“红线：”这类加粗标签加冒号的填表体分段，也不要在一句话里塞入多个分号和多层嵌套括号。第一段直接破题（若题干数值明显异常，一句点破提醒即可，随即顺势展开核心思路）；后续段落严格按内在逻辑关系划分，多用因为、因此、不过、进一步、与此同时等因果、转折、递进连接词，把“为什么这么选、背后是什么原理、具体怎么落地”融在一起讲顺。不要在每段反复附带“不能承诺工期”“未开展实测”“最终用途待确认”等防御性免责补丁，只在结尾用一小段平实的话点出落地时最容易踩的坑和需要停下调整的信号。核对所有数字和硬约束，若余量已分配就不能再当作可用余量；只保留真正需要选择的备选项。不要复述议题或汇报开会过程，不写方案编号、角色、修订号、共识状态或待裁决清单。disagreements 只收录仍有人坚持的对立判断，没有就返回空数组；已接受但待复核的修改、个人偏好、缺少数据不算争论。'
       : '',
     i === 3 && input.contributions?.length && !input.issues?.length && !input.alternatives?.length
       ? '字段：本轮只有补充建议，没有争点或替代方案。只输出 proposalId、baseRevision、contributionResponse（字符串，合并说明如何吸收补充），建议由主持纳入答复。不要创建问题编号、responses、补丁或整稿。'

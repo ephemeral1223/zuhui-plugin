@@ -15,7 +15,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-111827?style=flat-square" alt="DSH" />
-  <img src="https://img.shields.io/badge/Version-0.4.2-0ea5e9?style=flat-square" alt="0.4.2" />
+  <img src="https://img.shields.io/badge/Version-0.4.3-0ea5e9?style=flat-square" alt="0.4.3" />
   <img src="https://img.shields.io/badge/License-MITNC--1.0-64748b?style=flat-square" alt="License" />
 </p>
 
@@ -101,7 +101,7 @@
 
 **推荐从 npm 安装。** 先在 DSH **设置 → 模型** 中确认至少有一个可用模型。
 
-1. 打开 **插件 → 添加插件**，在 **包名或地址** 输入 `zuhui-plugin`。如需固定版本，输入 `zuhui-plugin@0.4.2`。
+1. 打开 **插件 → 添加插件**，在 **包名或地址** 输入 `zuhui-plugin`。如需固定版本，输入 `zuhui-plugin@0.4.3`。
 2. 安装并启用插件，完全退出 DSH，重启并**新建会话**。
 3. 在输入框键入 `/`，确认出现 `zuhui`、`zuhui-ex`、`zuhui-st` 和 `zuhui-au`。
 
@@ -109,6 +109,7 @@
 
 ### 版本说明
 
+* **`0.4.3`**：保留全部阶段子智能体实时流式阅读，同时为每个组会子会话叠加 `suppressRuntimeContext` 与高优先级隔离段以抵御第三方插件提示词毒化；并重构行文风格，禁用标签填表体与过度防御免责句，兼顾流畅论述与完整方案的信息密度。
 * **`0.4.2`**：优化最终方案与主持结论的易读性，强化段落间的因果、转折、递进逻辑层次；将分散的防御性免责句集中收拢到末尾边界小节，并在生成独立详案文件时保持对话框答复精炼。
 * **`0.4.1`**：面向 DSH `0.3.0-rc.5`，优先采用本轮用户输入的斜杠命令，减少主模型自行改选模式的情况；更新内置人设以引导评审通过 `alternative` 拟定替代方案、方案导师通过 `alternativeResponses` 反向审视。保留 `0.4.0` 的会议记录格式。
 * **`0.4.0`**：新增发散 / 常规 / 验收三模式，支持首轮在授权范围内读取项目文件，并实现评审意见与改稿的逐项编号追踪（详情见 [更新记录](./CHANGELOG.md)）。
@@ -123,7 +124,7 @@ NEXT 请按内置 DSH 版本判断。通过安装检查和技能注册不能保�
 
 ### 许可
 
-Zuhui 为社区开发的第三方 DSH 插件。`0.4.2` 采用 [MIT + NO CLAUDE（MITNC-1.0）](./LICENSE) 许可协议，第 2 条对 Anthropic 及条款所定义的其他被排除方保留权利；再分发时须完整保留版权声明、许可文本及排除条款。此前以 MIT 发布的版本仍按原许可适用。
+Zuhui 为社区开发的第三方 DSH 插件。`0.4.3` 采用 [MIT + NO CLAUDE（MITNC-1.0）](./LICENSE) 许可协议，第 2 条对 Anthropic 及条款所定义的其他被排除方保留权利；再分发时须完整保留版权声明、许可文本及排除条款。此前以 MIT 发布的版本仍按原许可适用。
 
 ---
 
