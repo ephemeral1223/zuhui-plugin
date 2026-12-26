@@ -11,6 +11,7 @@
  */
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
+import { verifyCandidate, verifyPublished } from './release-checks.mjs'
 import { fileURLToPath } from 'node:url'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -228,26 +229,37 @@ if (index) {
       })
       // Cross-check the manifest so index and package never drift.
       if (plugin.name === manifest.name) {
-        if (!versions.has(manifest.version)) {
-          fail(at + '.versions', 'must list the current package version ' + String(manifest.version))
-        } else {
-          const current = plugin.versions.find((entry) => entry?.version === manifest.version)
-          if (current?.source?.type !== 'npm') fail(at + '.versions', 'the current version must be installable from npm (source.type "npm")')
+        try {
+          verifyCandidate(manifest, plugin.versions)
+        } catch (error) {
+          fail(at + '.versions', error.message)
         }
         if (plugin.author !== repo?.[1]) fail(at + '.author', 'must match repository owner')
         if (plugin.homepage !== homepage || plugin.repository?.url !== homepage + '.git') {
           fail(at, 'homepage and repository must match package.json')
-        }
-        const listed = plugin.versions.find(v => v?.version === manifest.version)
-        if (listed?.engines?.dsh !== manifest.engines?.dsh || !manifest.engines?.dsh ||
-            manifest.peerDependencies?.['@deepseek-ai/dsh'] !== manifest.engines?.dsh) {
-          fail(at + '.versions', 'current DSH engine and peer ranges must match')
         }
       }
     })
     if (manifest.name && !seen.has(manifest.name)) {
       fail('market/index.json#plugins', 'must contain an entry for ' + String(manifest.name))
     }
+  }
+}
+
+// Local checks stay offline. CI and maintainers can verify real publication records.
+if (process.argv.includes('--registry') && failures.length === 0) {
+  try {
+    const response = await fetch('https://registry.npmjs.org/' + encodeURIComponent(manifest.name), {
+      signal: AbortSignal.timeout(20000),
+      redirect: 'error',
+    })
+    if (!response.ok) throw Error('npm registry returned HTTP ' + response.status)
+    const metadata = await response.json()
+    const plugin = index.plugins.find(row => row.name === manifest.name)
+    verifyPublished(manifest.name, plugin.versions, metadata)
+    console.log('Verified npm latest and publication records for ' + manifest.name + '@' + metadata['dist-tags'].latest)
+  } catch (error) {
+    fail('npm registry', error.message)
   }
 }
 

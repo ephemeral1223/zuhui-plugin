@@ -98,23 +98,26 @@ Type a slash command followed by a space and your question:
 
 ### Quick start
 
-**`0.4.0` is currently a local development build.** Confirm at least one working model in DSH under **Settings → Models**, then install in three steps:
+**Install from npm (recommended).** Confirm that at least one model works in DSH under **Settings → Models**.
 
-1. Extract the plugin and locate the root folder containing `package.json`, `cordis.patch.yml`, and `lib/index.js` (if you modified source files, follow [CONTRIBUTING.md](./CONTRIBUTING.md) to build first).
-2. Open **Plugins → Add plugin**, enter the folder's absolute path in **Package name or address**, install, and enable it (keep that folder in place).
-3. Quit DSH completely, reopen it, and **start a new session**. Type `/` and confirm `zuhui`, `zuhui-ex`, `zuhui-st`, and `zuhui-au` appear.
+1. Open **Plugins → Add plugin**. Enter `zuhui-plugin` in **Package name or address**. To pin the published 0.4.0 release, enter `zuhui-plugin@0.4.0`.
+2. Install and enable the plugin. Quit DSH completely, restart it and **start a new session**.
+3. Type `/` and look for `zuhui`, `zuhui-ex`, `zuhui-st` and `zuhui-au`.
 
-> Once `0.4.0` is published on npm, entering `zuhui-plugin@0.4.0` in the same field will install it directly.
+**Local installation for development or offline testing** — Follow the [build instructions](./CONTRIBUTING.md) and enter the absolute path of the directory containing `package.json`, `cordis.patch.yml` and `lib/index.js` in the same field. Keep this directory in place and test changes in a separate profile.
 
 ### Version notes
 
+* **`0.4.1` (local candidate)** targets DSH `0.3.0-rc.5`, honors the current user’s slash command when the host exposes it and retains the `0.4.0` meeting record format.
 * **`0.4.0`**: Adds Explore, Regular, and Audit modes, first-round authorized project file reading, and ID-tracked issue verification (full history in [CHANGELOG.md](./CHANGELOG.md)).
 * **Upgrading from `0.3.x`**: Saved rounds, timeouts, and custom personas are preserved. Legacy `meeting.maxTokensPerTurn`, per-mentor `maxTokens`, and `promptClipChars` no longer apply; only the **Chair summary** supports an explicit output cap (up to 12,000 tokens).
 
 | Environment | Compatibility |
 | :--- | :--- |
-| **DeepSeek Harness** | Primary target `0.3.0-rc.4`; declared minimum `0.2.2-rc.5` |
+| **DeepSeek Harness** | Primary target `0.3.0-rc.5`; declared minimum `0.2.2-rc.5` |
 | **Cordis / Node.js** | Cordis `4.1.x` / `4.2.x` · Node.js `^22.19.0` or `>=24.0.0` (Node 24 recommended for builds) |
+
+On NEXT, check the embedded DSH version. Installer and command registration checks do not cover every desktop UI or model combination.
 
 ### License
 

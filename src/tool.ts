@@ -705,16 +705,20 @@ function textOfContent(blocks: unknown): string {
   return parts.join('\n').trim()
 }
 
-/** 从模型输出里提取第一个合法的 JSON 对象（容忍代码围栏与前后废话）。 */
+/** Use the last dedicated fence, including one joined to a prose prefix.
+ * A malformed final answer must never silently select an earlier example.
+ * The caller still validates the selected object against the stage and request.
+ */
 function extractJson(text: unknown): any {
   if (typeof text !== 'string') return
-  const special = /^`{3}zuhui[^\n]*\n([\s\S]*?)^`{3}\s*$/m.exec(text)
-  const candidates = special ? [special[1]] : [text]
-  for (const c of candidates) {
-    const parsed = parseFirstBalanced(c)
-    if (parsed !== undefined) return parsed
-  }
-  return undefined
+  const opening = /`{3}zuhui(?:[ \t]+[\p{L}\p{N}_.-]+)*[ \t]*\r?\n/gu
+  let start: number | undefined
+  for (const match of text.matchAll(opening)) start = match.index + match[0].length
+  if (start === undefined) return parseFirstBalanced(text)
+  const tail = text.slice(start)
+  const end = /^[ \t]*`{3}[ \t]*\r?$/m.exec(tail)
+  if (!end) return
+  return parseFirstBalanced(tail.slice(0, end.index))
 }
 
 function parseFirstBalanced(src: unknown): any {
@@ -1410,9 +1414,30 @@ function collectRead(session: any, event: any) {
     if (match) reads.lines.push({ source: file + ' L' + match[1], excerpt: match[2] })
   }
 }
-function installGuard(ctx: any) {
+// Retain only the command choice for the active turn, never the user's text.
+function trackCommand(commands: Map<string, string>, session: any, event: any) {
+  const id = session?.header?.id
+  if (!id) return
+  if (event?.type === 'turn/start' || event?.type === 'turn/end') {
+    commands.delete(id)
+    return
+  }
+  if (event?.type !== 'user/message' || event.data?.source?.kind !== 'user') return
+  commands.delete(id)
+  const blocks = event.data.content
+  if (!Array.isArray(blocks)) return
+  const text = blocks.find((block: any) => block?.type === 'text')?.text
+  if (typeof text !== 'string') return
+  const command = protocol.commandMode(text)
+  if (command !== undefined) commands.set(id, command)
+}
+
+function installGuard(ctx: any, commands: Map<string, string>) {
   if (typeof ctx.tools.guard !== 'function') return false
-  ctx.on?.('session/event', collectRead)
+  ctx.on?.('session/event', (session: any, event: any) => {
+    trackCommand(commands, session, event)
+    collectRead(session, event)
+  })
   // Hide unavailable inherited tools before generation. The execution guard
   // remains authoritative on older hosts and for preset-local declarations.
   ctx.on?.('agent/created', ({ agent }: any) => {
@@ -1628,7 +1653,7 @@ export function fatalFixHint(kind: string, agentPreset: string): string {
     case 'max-tokens':
       return '让这一轮要写的内容更短。'
     case 'parse':
-      return '该模型两次都没吐出合法 JSON：换一个更擅长结构化输出的模型，并检查模型容量。'
+      return '请检查阶段输出的 JSON 格式、必填依据、编号和修订号。若重复失败，可换用擅长结构化输出的模型。'
     case 'breaker':
       return '这个角色的路由在本场已经连续失败：修好它再重跑，本场不会再尝试。'
     case 'timeout':
@@ -1680,7 +1705,7 @@ async function speakInner(
     if (llm?.resolveModelInfo && route.provider && route.model) {
       const info: any = await abortable(llm.resolveModelInfo(route.provider, route.model, signal), signal)
       if (info.provider === route.provider && info.id === route.model) {
-        // rc.4 exposes an adapter default, not a model ceiling. Never infer
+        // DSH exposes an adapter default, not a model ceiling. Never infer
         // maximum output or remaining space from the context window alone.
         if (
           info.supportsMaxTokens === true &&
@@ -1886,7 +1911,7 @@ async function speakInner(
       kind: 'parse',
       advice: '两次输出都未满足 JSON 阶段协议。',
     }
-    log.push({ candidate: candidate.label, kind: 'parse', ms, note: '再次输出非法 JSON，放弃该路由' })
+    log.push({ candidate: candidate.label, kind: 'parse', ms, note: '再次未满足 JSON 阶段协议，放弃该路由' })
     break
   }
 
@@ -2459,7 +2484,7 @@ async function executeMeeting(ctx: any, exec: any, args: any): Promise<any> {
     (!Number.isInteger(args.maxRounds) || args.maxRounds < 1 || args.maxRounds > 4)
   )
     throw Error('zuhui: maxRounds 必须为 1 到 4 的整数')
-  if (!resume) Object.assign(args, protocol.entry(String(args.topic), args.mode, cfg.defaults.defaultMode))
+  if (!resume) Object.assign(args, protocol.entry(String(args.topic), args.mode, cfg.defaults.defaultMode, args.command))
   if (typeof args.materials === 'string' && args.materials.trim() && args.topic.includes(args.materials))
     args.materials = ''
   const { chair, peers } = pickRoles(cfg, args.peers)
@@ -3113,7 +3138,8 @@ export function failureStatusBlock(record: any): string {
 
 const guards = new WeakSet<object>()
 export function apply(ctx: any, applyConfig?: any): void {
-  if (installGuard(ctx)) guards.add(ctx)
+  const commands = new Map<string, string>()
+  if (installGuard(ctx, commands)) guards.add(ctx)
   // Stash the apply-time row config for `loadConfig`'s fallback (production
   // reads the live `ctx.fiber?.config`; the plain-object test stubs have no
   // fiber, so this closure value is the fallback there).
@@ -3238,7 +3264,8 @@ export function apply(ctx: any, applyConfig?: any): void {
     },
     async execute(args: any, exec: any) {
       const { topic, materials, maxRounds, peers, wait, force, mode } = args
-      return await executeMeeting(ctx, exec, { topic, materials, maxRounds, peers, wait, force, mode })
+      const command = commands.get(exec?.agent?.session?.header?.id)
+      return await executeMeeting(ctx, exec, { topic, materials, maxRounds, peers, wait, force, mode, command })
     },
   })
 

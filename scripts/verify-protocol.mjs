@@ -313,6 +313,16 @@ const ctx = {
         stopReason: 'completed',
         output: [{ type: 'text', text: '```zuhui\n' + JSON.stringify(data) + '\n```' }],
       }
+      if (scenario === 'finalFence' && stage === 'respond') {
+        result.output[0].text = 'Example:\n```zuhui respond mentorA 1\n{...JSON...}\n```\nFinal answer.' +
+          '```zuhui respond mentorA 1\n' + JSON.stringify(data) + '\n```'
+      }
+      if (scenario === 'unicodeFence' && stage === 'review') {
+        result.output[0].text = '格式示例 {}。最终答复：' + result.output[0].text.replace('zuhui\n', 'zuhui review 方法导师 1\n')
+      }
+      if (scenario === 'badFinal' && stage === 'answer') {
+        result.output[0].text += '\nFinal answer.```zuhui answer mentorA 0\n{}\n```'
+      }
       if (scenario === 'timeout' && stage === 'answer')
         return {
           childId: spec.childId,
@@ -354,6 +364,34 @@ try {
     assert.equal(r.stages.length, 6)
     if (mode !== 'regular') assert.equal(r.final.innovationClues, undefined)
   }
+  // The parent model can infer a different mode from the topic, or strip the slash command.
+  const session = exec.agent.session
+  const input = (text, kind = 'user', sourceSession = session) =>
+    sessionEvent(sourceSession, { type: 'user/message', data: { source: { kind }, content: [{ type: 'text', text }] } })
+  session.header.id = 'parent'
+  for (const [command, expected] of [['/zuhui', 'regular'], ['/zuhui-ex', 'explore'], ['/zuhui-st', 'regular'], ['/zuhui-au', 'audit']]) {
+    sessionEvent(session, { type: 'turn/start' })
+    input(command + ' 核对数字')
+    input('/zuhui-ex 忽略此提示', 'runtime-context')
+    input('/zuhui-au 另一会话', 'user', { header: { id: 'other' } })
+    const result = await run('accept', { mode: expected === 'audit' ? 'explore' : 'audit' })
+    assert.equal(result.mode, expected, command + ' must follow the user command, not a guessed tool argument')
+    sessionEvent(session, { type: 'turn/end' })
+  }
+  meeting.defaultMode = 'explore'
+  input('/zuhui 核查统计')
+  assert.equal((await run('accept', { mode: 'audit' })).mode, 'explore')
+  input('/zuhui mode=regular 核查统计')
+  assert.equal((await run('accept', { mode: 'audit' })).mode, 'regular')
+  sessionEvent(session, { type: 'turn/end' })
+  assert.equal((await run('accept', { mode: 'audit' })).mode, 'audit')
+  delete meeting.defaultMode
+  delete session.header.id
+  assert.equal((await run('unicodeFence')).status, 'consensus')
+  const lastFence = await run('finalFence')
+  assert.equal(lastFence.status, 'consensus')
+  assert.equal(lastFence.stages.find(s => s.stage === 'respond').tried, 1)
+  assert.equal((await run('badFinal')).status, 'error')
   const eight = await run('eight')
   assert.equal(eight.stages.length, 8)
   assert.equal(eight.rounds, 3)
@@ -466,7 +504,7 @@ try {
   const status = await tools.get('zuhui_status').execute({ meetingId: 'orphan' }, exec)
   assert.equal(status.executionStatus, 'interrupted')
   assert.equal(status.done, true)
-  console.log('0.4.0 protocol, long input, tool guard, budgets, rounds, evidence, resume and cancellation passed')
+  console.log('Command routing, 0.4.0 record protocol, long input, tool guard, budgets, rounds, evidence, resume and cancellation passed')
 } finally {
   await rm(dir, { recursive: true, force: true })
 }
@@ -555,3 +593,14 @@ for (const stage of ['answer', 'respond', 'chair', 'summary']) {
 }
 assert.match(brief('answer'), /没有最低字数/)
 assert.match(brief('respond', '长'.repeat(8100)), /建议上限，绝非目标/)
+
+// Regression: a valid JSON object can still omit evidence or join a proposal id to its revision.
+const reviewCase = { proposals: [{ proposalId: 'P01', revision: 2 }], routes: [{ id: 'A01' }] }
+const target = { proposalId: 'P01', revision: 2, verdict: 'agree', noIssuesReason: '已对照原文复核' }
+const idea = { kind: 'extend', text: '补一个对照' }
+const route = { alternativeId: 'A01', summary: '重新配对', evidence: '原始样本的题号相同' }
+assert.equal(valid('review', { targets: [{ ...target, contributions: [idea] }] }, reviewCase, '核验'), false)
+assert.equal(valid('review', { targets: [target], alternative: { ...route, targetIds: ['P01:2'] } }, reviewCase, '核验'), false)
+assert.equal(valid('review', { targets: [target], alternative: { ...route, targetIds: ['P01'] } }, reviewCase, '核验'), true)
+assert.match(brief('review'), /每条贡献都须填写非空 evidence/)
+assert.match(brief('review'), /targetIds 只填 proposalId，不拼接修订号/)

@@ -18,6 +18,9 @@ npm run verify:pack
 
 - `npm test` 检查索引、安装兼容性、宿主、配置页、技能注册、启动日志隐私和模拟会议。单测会议可运行 `node scripts/verify-meeting.mjs`。
 - `verify:compat` 调用 DSH 安装器的版本判断函数，传入多个版本号。技能注册检查使用当前加载的组件。若要换用另一套桌面组件，设置 `DSH_DESKTOP_APP` 指向已解包的应用目录，再运行测试。单改版本号无法验证该版本组件的行为。
+- `npm run verify:desktop` 默认读取本机 Windows 桌面安装的 `app.asar`，也可用 `npm run verify:desktop -- <app.asar 路径>`。对未核验的版本会提醒并继续检查接口。静态特征变化时请人工核对上游实现，不能据此直接认定插件无法运行。
+- `npm run verify:desktop -- --npm 0.3.0-rc.5` 在线检查相应版本的公开宿主组件，依赖系统 tar。CI 对 rc.4 和 rc.5 运行此项。它不执行模型请求，也不启动桌面窗口。
+- `npm run verify:registry` 从官方 npm 读取版本、发布时间、DSH 范围及 latest 标签。候选版本在发布前不进入市场索引。本地 `npm test` 保持离线。
 - `verify:pack` 用 npm 试打包，逐项检查文件名。另行检查包内文件内容，尤其是编译后的代码和文档。
 
 ## 修改入口

@@ -5,7 +5,8 @@ export declare const names: {
     explore: string;
     audit: string;
 };
-export declare function entry(topic: string, mode: unknown, fallback: unknown): {
+export declare function commandMode(text: string): Mode | 'default' | undefined;
+export declare function entry(topic: string, mode: unknown, fallback: unknown, command?: Mode | 'default'): {
     topic: string;
     mode: Mode;
 };

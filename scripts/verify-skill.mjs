@@ -140,7 +140,7 @@ if (deferred.state.injected !== undefined) {
 
 // ── 2. The real registry round-trip ─────────────────────────────────────────
 const app = process.env.DSH_DESKTOP_APP
-const candidateRoots = (app ? [app, join(app, 'resources/app')] : [rootDir])
+const candidateRoots = (app ? [app, join(app, 'dsh'), join(app, 'resources/app'), join(app, 'resources/app/dsh')] : [rootDir])
   .map(root => join(root, 'node_modules', '@deepseek-ai'))
 
 let packageRoot
