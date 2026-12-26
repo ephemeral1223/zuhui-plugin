@@ -15,7 +15,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-111827?style=flat-square" alt="DSH" />
-  <img src="https://img.shields.io/badge/Version-0.4.0-0ea5e9?style=flat-square" alt="0.4.0" />
+  <img src="https://img.shields.io/badge/Version-0.4.1-0ea5e9?style=flat-square" alt="0.4.1" />
   <img src="https://img.shields.io/badge/License-MITNC--1.0-64748b?style=flat-square" alt="License" />
 </p>
 
@@ -60,7 +60,8 @@ My fix is straightforward: **have another AI audit the first one.** Instead of g
 </table>
 
 > [!TIP]
-> All three roles can inherit your current session model, or you can assign a **different provider/model to the Reviewer** for genuine cross-model auditing. If a configured route fails, the meeting aborts with the exact fix instead of silently falling back to another model; the entire discussion is saved to minutes for traceability.
+> **We strongly recommend assigning models from different providers to the mentor roles—using the same provider for both significantly degrades review quality.**
+> You can switch just the **Reviewer** to another provider/model for genuine cross-model auditing. If a configured route fails, the meeting aborts with the exact fix instead of silently falling back to another model; the entire discussion is saved to minutes for traceability.
 
 ### Modes
 
@@ -100,7 +101,7 @@ Type a slash command followed by a space and your question:
 
 **Install from npm (recommended).** Confirm that at least one model works in DSH under **Settings → Models**.
 
-1. Open **Plugins → Add plugin**. Enter `zuhui-plugin` in **Package name or address**. To pin the published 0.4.0 release, enter `zuhui-plugin@0.4.0`.
+1. Open **Plugins → Add plugin**. Enter `zuhui-plugin` in **Package name or address**. To pin version 0.4.1, enter `zuhui-plugin@0.4.1`.
 2. Install and enable the plugin. Quit DSH completely, restart it and **start a new session**.
 3. Type `/` and look for `zuhui`, `zuhui-ex`, `zuhui-st` and `zuhui-au`.
 
@@ -108,7 +109,7 @@ Type a slash command followed by a space and your question:
 
 ### Version notes
 
-* **`0.4.1` (local candidate)** targets DSH `0.3.0-rc.5`, honors the current user’s slash command when the host exposes it and retains the `0.4.0` meeting record format.
+* **`0.4.1`**: Targets DSH `0.3.0-rc.5`, honors the current user's slash command when the host exposes it, updates built-in personas to guide `alternative` proposals and `alternativeResponses` cross-checks, and retains the `0.4.0` meeting record format.
 * **`0.4.0`**: Adds Explore, Regular, and Audit modes, first-round authorized project file reading, and ID-tracked issue verification (full history in [CHANGELOG.md](./CHANGELOG.md)).
 * **Upgrading from `0.3.x`**: Saved rounds, timeouts, and custom personas are preserved. Legacy `meeting.maxTokensPerTurn`, per-mentor `maxTokens`, and `promptClipChars` no longer apply; only the **Chair summary** supports an explicit output cap (up to 12,000 tokens).
 
@@ -121,7 +122,7 @@ On NEXT, check the embedded DSH version. Installer and command registration chec
 
 ### License
 
-Zuhui is an independent community plugin for DSH. Version `0.4.0` is licensed under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training, and evaluation; retain the copyright notice, permission notice, and exclusion terms when redistributing. Earlier MIT grants remain in effect.
+Zuhui is an independent community plugin for DSH. Version `0.4.1` is licensed under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training, and evaluation; retain the copyright notice, permission notice, and exclusion terms when redistributing. Earlier MIT grants remain in effect.
 
 ---
 
