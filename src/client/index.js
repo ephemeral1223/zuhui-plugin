@@ -94,6 +94,26 @@ const en = {
   fieldRetryBackoffHint: 'Retry n waits base × 2^(n-1), capped at 30s. Default 2000.',
   fieldChairMode: 'Chair scheduling',
   fieldChairModeHint: 'concurrent = the chair and the first draft run together (default, one round-trip shorter); separate = the chair finishes first and hands its focus points to the draft (slower but more focused).',
+  fieldAgentMode: 'Agent sessions',
+  fieldAgentHint: 'Auto uses independent local sessions when supported. Save to check model access.',
+  checkAccess: 'Check model access',
+  accessTitle: 'Allow models for DSH subagents?',
+  accessScope: 'This affects all sessions in this DSH profile. Other agents can use these models and incur charges. The default model stays unchanged.',
+  enableAccess: 'This will turn on model selection for subagents.',
+  newAccess: 'Models to add',
+  restoredAccess: 'Saved models that will also become available again',
+  grant: 'Allow and save', only: 'Save settings only', cancel: 'Cancel',
+  authUnavailable: 'Unable to manage access here. On hosts with model selection, check Built-in plugins → Subagents → Model selection.',
+  inherited: 'Some roles inherit a provider or model. Check the actual conversation model in DSH before starting.',
+  skipped: 'Access unchanged. Missing permissions can prevent a meeting from starting.',
+  granted: 'Model access updated.', covered: 'All explicitly configured models are authorized.',
+  conflict: 'Settings changed. Check the current values and try again.',
+  partial: 'Meeting settings saved. Model access could not be confirmed. Check model access again before starting.',
+  retryAccess: 'Model access could not be confirmed. Check the list in DSH and retry.',
+  nativeAgents: 'Native delegation',
+  autoAgents: 'Auto compatibility',
+  historyLimit: 'Meetings available for follow-up',
+  historyHint: 'Keep 1–100 per conversation in Auto mode. Trimming the index preserves transcripts.',
   chairModeConcurrent: 'Concurrent (faster)',
   chairModeSeparate: 'Sequential (draft gets focus points)',
   fieldMaxTokens: 'Chair summary limit (tokens)',
@@ -156,6 +176,26 @@ const zh = {
   fieldRetryBackoffHint: '第 n 次重试等待 base × 2^(n-1)，上限 30 秒。默认 2000。',
   fieldChairMode: '主席调度方式',
   fieldChairModeHint: 'concurrent=主席与方案初稿同时跑（默认，省一段等待）；separate=主席先跑完、把焦点交给初稿（更慢但初稿更聚焦）。',
+  fieldAgentMode: '子会话运行方式',
+  fieldAgentHint: '自动兼容优先使用独立会话，旧版沿用原生委派。保存时会检查模型授权。',
+  checkAccess: '检查模型授权',
+  accessTitle: '允许 DSH 子智能体使用这些模型？',
+  accessScope: '授权对当前 DSH 配置下的所有会话生效。其他智能体也能选用这些模型，可能产生费用。子智能体默认模型保持不变。',
+  enableAccess: '这将开启「允许 Agent 为子智能体选择模型」。',
+  newAccess: '本次新增的服务商和模型',
+  restoredAccess: '原名单中同时恢复授权的模型',
+  grant: '授权并保存', only: '仅保存组会配置', cancel: '取消',
+  authUnavailable: '当前无法代为授权。若宿主支持模型选择，请在「内置插件 → 子智能体 → 模型选择」中检查授权。',
+  inherited: '部分角色继承会话的服务商或模型，无法提前确定组合。请在开会前核对实际会话模型的授权。',
+  skipped: '未更改授权。缺少授权可能导致组会无法启动。',
+  granted: '已更新模型授权。', covered: '已明确指定的模型均已获授权。',
+  conflict: '配置已发生变化，请核对后重试。',
+  partial: '组会配置已保存，模型授权未能确认。请重新检查模型授权后再开会。',
+  retryAccess: '未能确认模型授权，请核对 DSH 名单后重试。',
+  nativeAgents: '原生委派',
+  autoAgents: '自动兼容',
+  historyLimit: '可追问的历史组会数',
+  historyHint: '自动兼容模式下，每个主会话保留最近 1–100 场追问索引。缩减数量会保留原对话和纪要。',
   chairModeConcurrent: '并行（更快）',
   chairModeSeparate: '串行（初稿带焦点）',
   fieldMaxTokens: '主持总结输出上限（Token）',
@@ -188,6 +228,9 @@ const ROLE_FIELDS = [
 
 /** Meeting-level fields, in render order. */
 const MEETING_FIELDS = [
+  { key: 'agentMode', kind: 'enum', label: 'fieldAgentMode', hint: 'fieldAgentHint',
+    options: [{ value: 'native', labelKey: 'nativeAgents' }, { value: 'auto', labelKey: 'autoAgents' }] },
+  { key: 'historyLimit', kind: 'number', label: 'historyLimit', hint: 'historyHint' },
   { key: 'defaultMode', kind: 'enum', label: 'mode', hint: 'modeHint',
     options: ['explore','regular','audit'].map(value => ({ value, labelKey: value })) },
   {
@@ -511,6 +554,91 @@ const buildOps = (drafts, userLayer) => {
   return { ops, invalid }
 }
 
+// Preview the effective settings, including clears that restore the host base.
+// A missing provider/model depends on the eventual parent, never on a guessed default.
+function consentPlan(state, ops, getScope) {
+  const plan = { ops, revision: state.revision, add: [], restore: [] }
+  const effective = (...path) => {
+    const edit = ops.find(op => keyOf(op.path) === keyOf(path))
+    if (!edit) return readPath(state.value, path)
+    return edit.op === 'set' ? edit.value : readPath(state.base, path)
+  }
+  if (effective('meeting', 'agentMode') !== 'auto') return plan
+  const roles = ROLES.map(id => ({
+    enabled: effective('roles', id, 'enabled'),
+    provider: effective('roles', id, 'provider'),
+    model: effective('roles', id, 'model'),
+  }))
+  if (Array.isArray(state.value.extraRoles)) roles.push(...state.value.extraRoles)
+  const routes = []
+  const contains = (list, route) => list.some(r => r.provider === route.provider && r.model === route.model)
+  for (const role of roles) {
+    if (!role || role.enabled === false) continue
+    const route = { provider: role.provider?.trim(), model: role.model?.trim() }
+    if (!route.provider || !route.model) plan.inherited = true
+    else if (!contains(routes, route)) routes.push(route)
+  }
+  if (!routes.length) return plan
+  plan.notice = 'authUnavailable'
+  let scope, snapshot
+  try {
+    scope = getScope()
+    snapshot = scope?.getSnapshot()
+  } catch { return plan }
+  const value = snapshot?.value
+  if (snapshot?.status !== 'ready' || typeof value?.enabled !== 'boolean' ||
+      !Array.isArray(value.allowedModels) || !value.allowedModels.every(r =>
+        typeof r?.provider === 'string' && r.provider.trim() && typeof r.model === 'string' && r.model.trim())) return plan
+  const add = routes.filter(route => !contains(value.allowedModels, route))
+  if (value.enabled && !add.length) return { ...plan, notice: 'covered' }
+  if (!snapshot.writable || !Number.isSafeInteger(snapshot.revision) || typeof scope.mutate !== 'function') return plan
+  const changes = []
+  if (add.length) changes.push({ op: 'set', path: ['allowedModels'], value: [...value.allowedModels, ...add] })
+  if (!value.enabled) changes.push({ op: 'set', path: ['enabled'], value: true })
+  return { ...plan, notice: undefined, add, enable: !value.enabled, restore: value.enabled ? [] : value.allowedModels,
+    grant: { scope, revision: snapshot.revision, changes } }
+}
+
+// DSH fences each namespace separately. Never expand shared access after a refused
+// role save. If the second write fails, keep the role save and offer a fresh check.
+async function commitPlan(form, plan, choice) {
+  if (choice === 'cancel') return 'cancel'
+  const grant = choice === 'grant' && plan.grant
+  if (form.state.revision !== plan.revision) return 'conflict'
+  if (grant) {
+    const now = grant.scope.getSnapshot()
+    if (!now.writable || now.status !== 'ready' || now.revision !== grant.revision) return 'conflict'
+  }
+  if (plan.ops.length && !await form.mutate(plan.ops, plan.revision)) return 'failed'
+  if (!grant) return plan.grant ? 'skipped' : plan.notice
+  try {
+    if (await grant.scope.mutate(grant.changes, grant.revision)) return 'granted'
+  } catch { /* A lost response may mean the write succeeded. Never retry silently. */ }
+  return plan.ops.length ? 'partial' : 'retryAccess'
+}
+
+function ConsentDialog({ plan, t, choose }) {
+  const list = (label, routes) => routes.length ? h('section', null, h('strong', null, t(label)),
+    h('ul', { style: { margin: '6px 0 16px', paddingLeft: 22 } },
+      routes.map(({ provider, model }, key) => h('li', { key }, h('code', null, provider, ' / ', model))))) : null
+  const button = (key, primary) => h('button', {
+    type: 'button', onClick: () => choose(key),
+    style: { padding: '7px 12px', borderRadius: 7, border: '1px solid #8886', cursor: 'pointer',
+      background: primary ? '#2858bd' : 'transparent', color: primary ? '#fff' : 'inherit' },
+  }, t(key))
+  return h('dialog', {
+    ref: node => { if (node && !node.open) node.showModal() }, 'aria-labelledby': 'zuhui-consent-title',
+    onCancel: event => { event.preventDefault(); choose('cancel') },
+    style: { width: 'min(440px, 85vw)', maxHeight: '80vh', overflow: 'auto', overflowWrap: 'anywhere',
+      margin: 'auto', padding: 22, borderRadius: 14, border: '1px solid #8886', fontSize: 14,
+      lineHeight: 1.55, background: 'Canvas', color: 'CanvasText', boxShadow: '0 16px 56px #0004' },
+  }, h('h3', { id: 'zuhui-consent-title', style: { fontSize: 17, marginBottom: 12 } }, t('accessTitle')),
+  plan.enable && h('p', null, t('enableAccess')), list('newAccess', plan.add), list('restoredAccess', plan.restore),
+  h('p', null, t('accessScope')), plan.inherited && h('p', null, t('inherited')),
+  h('div', { style: { marginTop: 18, display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' } },
+    button('cancel'), plan.ops.length > 0 && button('only'), button('grant', true)))
+}
+
 /**
  * The row's configuration page.
  *
@@ -528,6 +656,8 @@ function ZuhuiForm(props) {
   const form = props.form
   const [drafts, setDrafts] = react.useState({})
   const [phase, setPhase] = react.useState('idle')
+  const [pending, setPending] = react.useState(null)
+  const [notice, setNotice] = react.useState('')
   // The host's own refusal text, kept so a rejected save names its reason
   // instead of only flipping the frame into its generic failure state.
   const [refusal, setRefusal] = react.useState('')
@@ -580,48 +710,59 @@ function ZuhuiForm(props) {
   const readField = (specification) => projectField(specification, drafts[keyOf(specification.path)], state)
 
   const edit = (specification, text) => {
+    setNotice('')
     setDrafts((current) => ({ ...current, [keyOf(specification.path)]: { text, clear: false } }))
   }
 
   const reset = (specification) => {
+    setNotice('')
     const text = formatValue(specification.kind, readPath(state.base, specification.path))
     setDrafts((current) => ({ ...current, [keyOf(specification.path)]: { text, clear: true } }))
   }
 
   const discard = () => {
+    setPending(null)
+    setNotice('')
     setDrafts({})
     setPhase('idle')
     setRefusal('')
   }
 
-  /**
-   * Write every staged edit in one namespace mutation, gated on the revision
-   * this render read, then keep the drafts only if the host refused them.
-   */
-  const save = async () => {
+  const commit = async (plan, choice) => {
+    setPending(null)
+    if (choice === 'cancel' || phase === 'saving') return
+    setPhase('saving')
+    try {
+      const result = await commitPlan(form, plan, choice)
+      if (result === 'conflict' || result === 'failed') {
+        if (result === 'conflict') setRefusal(t(result))
+        setPhase('failed')
+        return
+      }
+      setNotice([result && t(result), plan.inherited && t('inherited')].filter(Boolean).join(' '))
+      setDrafts({})
+      setPhase('idle')
+    } catch (error) {
+      setRefusal(String(error?.message || error || ''))
+      setPhase('failed')
+    }
+  }
+
+  const save = () => {
+    if (pending || phase === 'saving' || !writable || state.status !== 'ready') return
     const { ops, invalid } = buildOps(drafts, state.user)
     if (invalid) {
       setPhase('failed')
       return
     }
-    if (ops.length === 0) {
-      discard()
-      return
-    }
-    setPhase('saving')
     setRefusal('')
-    let accepted = false
-    try {
-      accepted = await form.mutate(ops, state.revision)
-    } catch (error) {
-      setRefusal(String((error && error.message) || error || ''))
-      accepted = false
-    }
-    setPhase(accepted ? 'idle' : 'failed')
-    if (accepted) setDrafts({})
+    setNotice('')
+    const plan = consentPlan(state, ops, props.getAccessForm)
+    if (plan.grant) setPending(plan)
+    else return commit(plan, 'only')
   }
 
-  const writable = state.writable !== false
+  const writable = state.writable !== false && phase !== 'saving'
   const controls = []
   const catalogReady = catalog.groups.length > 0
   const providerEntries = catalogReady ? modelProviderEntries(catalog.groups) : []
@@ -721,6 +862,14 @@ function ZuhuiForm(props) {
 
   const dirty = Object.keys(drafts).length > 0
   const invalidNow = [...SPECS.values()].some((specification) => readField(specification).invalid)
+
+  if (!dirty && state.value?.meeting?.agentMode === 'auto') {
+    controls.push(h('button', { key: 'access', type: 'button', onClick: save,
+      style: RESET_STYLE, disabled: !writable }, t('checkAccess')))
+  }
+  if (notice) controls.push(h('p', { key: 'access-status', role: 'status', style: HINT_STYLE }, notice))
+  if (pending) controls.push(h(ConsentDialog, { key: 'consent', plan: pending, t,
+    choose: choice => commit(pending, choice) }))
 
   if (phase === 'failed' && refusal.length > 0) {
     controls.push(h('p', { key: 'save-refusal', role: 'alert', style: HINT_STYLE }, t('saveRefused') + ' ' + refusal))
@@ -889,7 +1038,10 @@ function apply(ctx) {
         name: 'plugins.row.config',
         key: ROW_KEY,
         locale: NS,
-        inject: () => ({ loadModelCatalog: () => modelCatalog(ctx) }),
+        inject: () => ({
+          loadModelCatalog: () => modelCatalog(ctx),
+          getAccessForm: () => ctx.get('configForms')?.get('subagent-model-selection-settings'),
+        }),
       },
       ZuhuiRowConfig,
     ),
@@ -906,6 +1058,8 @@ exports.apply = apply
 exports.inject = inject
 /** Exposed so scripts/verify-client.mjs can exercise the pure conversion rules. */
 exports.__internals = {
+  consentPlan,
+  commitPlan,
   speechStream,
   buildOps,
   projectField,

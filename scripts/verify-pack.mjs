@@ -15,7 +15,7 @@ const expected = [
   'assets/zuhui.svg', 'assets/meeting.gif', 'assets/roles.png',
   'CONFIGURATION.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md',
   'icons/zuhui.svg', 'locale/en.json', 'locale/zh.json', 'lib/client.js',
-  ...['index', 'skill', 'tool', 'protocol'].flatMap(name => ['lib/' + name + '.js', 'lib/types/' + name + '.d.ts']),
+  ...['index', 'skill', 'tool', 'protocol', 'independent'].flatMap(name => ['lib/' + name + '.js', 'lib/types/' + name + '.d.ts']),
 ]
 assert.deepEqual(pack.files.map(file => file.path).sort(), expected.sort(), 'Unexpected or missing npm files')
 const read = file => readFileSync(new URL(file, root), 'utf8')

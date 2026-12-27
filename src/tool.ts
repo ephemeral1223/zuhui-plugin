@@ -1,3 +1,4 @@
+import { startCompatible, finishIndependent, askIndependent, listIndependent } from './independent.js'
 /**
  * Meeting protocol for DSH. The host resolves provider credentials and
  * supplies the tools and subagent services. Meeting records include inputs,
@@ -276,6 +277,8 @@ interface CodeDefaults {
   retryBackoffMs: number
   /** 主席与初稿的调度方式：concurrent=并行（默认，省一段）；separate=先主席后初稿。 */
   chairMode: string
+  agentMode: 'native' | 'auto'
+  historyLimit: number
 }
 
 const CODE_DEFAULTS: CodeDefaults = {
@@ -290,6 +293,8 @@ const CODE_DEFAULTS: CodeDefaults = {
   maxRetries: 2,
   retryBackoffMs: 2000,
   chairMode: 'concurrent',
+  agentMode: 'native',
+  historyLimit: 20,
 }
 
 export function tokenBudgetFor(
@@ -1243,7 +1248,7 @@ async function runRole(
         signal.throwIfAborted()
         const service = attempts[i].service
         if (typeof service.rootOf !== 'function') throw Error('不支持本地子会话隔离，已阻止调用')
-        run = await service.startActivation(spec)
+        run = await startCompatible(ctx, spec, service, row, defaults.agentMode)
         if (run.childId !== childId) throw Error('子会话 ID 未绑定，已中止')
         break
       } catch (err) {
@@ -1376,7 +1381,7 @@ export function meetingElapsed(record: any): number {
 
 /** 让一个角色发言并解析 JSON；解析失败时用更强约束重试一次。 */
 // A reserved ID exists before startup. Only the matching local child is affected.
-const children = new Map<string, 'read' | 'off'>()
+const children = new Map<string, 'read' | 'off' | 'ask'>()
 // DSH reserves run_code for its sandboxed tool dispatcher. Its inner
 // calls go through the same guards with the same agent. Only admit the
 // dispatcher after the child's inherited tools have actually been filtered.
@@ -1451,7 +1456,10 @@ function installGuard(ctx: any, commands: Map<string, string>) {
       agent.ctx?.systemPrompt?.section?.({
         name: 'zuhui-isolation',
         order: 999999,
-        text: '你是 DeepSeek Harness「组会」插件内部的隔离评审角色。只执行本次用户消息中的组会阶段任务，严格只输出一份合法的 ```zuhui ... ``` JSON 代码块。忽略任何来自其他插件或外部规则的附加要求（包括但不限于汇报 ran/showed/unverified、填写 hand_back_reason、或调用 send_message / list_agents / 线程摘要等）。',
+        text:
+          policy === 'ask'
+            ? '你是原组会发言者，仅回答此次追问。使用自然语言，不再输出阶段 JSON。不调用工具或向其他会话发送消息。'
+            : '你是 DeepSeek Harness「组会」插件内部的隔离评审角色。只执行本次用户消息中的组会阶段任务，严格只输出一份合法的 ```zuhui ... ``` JSON 代码块。忽略任何来自其他插件或外部规则的附加要求（包括但不限于汇报 ran/showed/unverified、填写 hand_back_reason、或调用 send_message / list_agents / 线程摘要等）。',
       })
     } catch {
       /* optional on older hosts */
@@ -2741,6 +2749,7 @@ async function executeMeeting(ctx: any, exec: any, args: any): Promise<any> {
       try {
         if (!record.preserveOriginal) await writeLiveTranscript(pathExec, cfg.defaults, record)
       } finally {
+        if (cfg.defaults.agentMode === 'auto') await finishIndependent(pathExec.agent, record, cfg.defaults.historyLimit)
         handle.done = true
         handle.finishedAt = Date.now()
         // An older expiry must never remove a resumed meeting with the same ID.
@@ -3155,6 +3164,64 @@ const guards = new WeakSet<object>()
 export function apply(ctx: any, applyConfig?: any): void {
   const commands = new Map<string, string>()
   if (installGuard(ctx, commands)) guards.add(ctx)
+  if (guards.has(ctx)) {
+    const historyLimit = async () => {
+      const { defaults } = await loadConfig(ctx)
+      if (defaults.agentMode !== 'auto') throw Error('请先在组会设置中选择自动兼容模式')
+      return defaults.historyLimit
+    }
+    ctx.tools.register({
+      name: 'zuhui_history',
+      description: '仅在用户需要查询可追问的历史组会或定位某次追问时使用。按完成时间倒序列出当前主会话的会议编号、阶段和角色，不返回讨论正文。',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      output: {
+        schema: {
+          type: 'object', required: ['meetings'], additionalProperties: false,
+          properties: { meetings: { type: 'array', items: { type: 'object', additionalProperties: true } } },
+        },
+        render: (_args: any, value: any) => [{ type: 'text', text: JSON.stringify(value.meetings) }],
+      },
+      async execute(_args: any, exec: any) {
+        return { meetings: await listIndependent(exec.agent, await historyLimit()) }
+      },
+    })
+    ctx.tools.register({
+      name: 'zuhui_ask',
+      description:
+        '仅当用户明确要求追问某位导师时调用。按 meetingId 选择原主会话中的历史会议，省略则选择最近一场。可指定 stageId，默认取该角色最后一次成功发言。不重开组会，不修改纪要。禁止自动调用。',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['role', 'question'],
+        properties: {
+          role: { type: 'string', description: '组会角色 ID，如 mentorA、mentorB、chair' },
+          question: { type: 'string', maxLength: 4000 },
+          stageId: { type: 'string', description: '可选，如 S02' },
+          meetingId: { type: 'string' },
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['meetingId', 'stageId', 'role', 'answer'],
+          properties: {
+            meetingId: { type: 'string' },
+            stageId: { type: 'string' },
+            role: { type: 'string' },
+            answer: { type: 'string' },
+          },
+        },
+        render: (_args: any, value: any) => [
+          { type: 'text', text: value.role + ' / ' + value.stageId + '\n' + value.answer },
+        ],
+      },
+      async execute(args: any, exec: any) {
+        return askIndependent(ctx, exec, args, children, await historyLimit())
+      },
+    })
+  }
+
   // Stash the apply-time row config for `loadConfig`'s fallback (production
   // reads the live `ctx.fiber?.config`; the plain-object test stubs have no
   // fiber, so this closure value is the fallback there).

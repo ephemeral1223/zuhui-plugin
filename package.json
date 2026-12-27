@@ -1,6 +1,6 @@
 {
   "name": "zuhui-plugin",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "description": "组会 /zuhui 默认 · /zuhui-ex 发散 · /zuhui-st 常规 · /zuhui-au 验收。按项复核修订和反驳，保留依据与终稿。",
   "keywords": [
     "dsh",
@@ -77,7 +77,7 @@
     "build:client": "node scripts/build-client.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "verify:index": "node scripts/verify-index.mjs",
-    "test": "node --test scripts/verify-release.test.mjs && npm run verify:index && npm run verify:compat && node scripts/verify-host.mjs && node scripts/verify-client.mjs && node scripts/verify-skill.mjs && node scripts/verify-privacy.mjs && node scripts/verify-meeting.mjs && node scripts/verify-protocol.mjs",
+    "test": "node --test scripts/verify-release.test.mjs && npm run verify:index && npm run verify:compat && node scripts/verify-host.mjs && node scripts/verify-client.mjs && node scripts/verify-skill.mjs && node scripts/verify-privacy.mjs && node scripts/verify-meeting.mjs && node scripts/verify-protocol.mjs && node --test scripts/verify-independent.mjs",
     "prepublishOnly": "npm run typecheck && npm run build && npm test && npm run verify:pack",
     "verify:compat": "node scripts/verify-compat.mjs",
     "verify:pack": "node scripts/verify-pack.mjs",

@@ -304,7 +304,7 @@ if (internals !== undefined) {
   // Check the 25 role fields and nine meeting fields by shape.
   record(
     'the path catalogue covers every role and the meeting',
-    typeof SPECS?.size === 'number' && SPECS.size === 34 && SPECS.has('meeting.defaultMode') && !SPECS.has('roles.mentorA.maxTokens'),
+    typeof SPECS?.size === 'number' && SPECS.size === 36 && SPECS.has('meeting.agentMode') && SPECS.has('meeting.historyLimit') && SPECS.has('meeting.defaultMode') && !SPECS.has('roles.mentorA.maxTokens'),
     `size=${String(SPECS?.size)}`,
   )
 
@@ -616,6 +616,71 @@ for(let i=0;i<=sample.length;i++){
 }
 record('stream shows partial Chinese and decodes escaped tokens',mid?.includes('中文')&&stream(sample).rows[0]?.[1]===JSON.parse(sample).answer)
 record('retry clears previous stream',stream('{"answer":"新').rows.length===0)
+// Confirm only a reviewed delta, even when a second settings editor races us.
+{
+  const { buildOps, consentPlan, commitPlan } = internals
+  const a = { provider: 'one', model: 'same' }
+  const b = { provider: 'two', model: 'same' }
+  const other = { provider: 'unused', model: 'saved' }
+  const value = { meeting: { agentMode: 'native' }, roles: { chair: a, mentorA: a, mentorB: other },
+    extraRoles: [{ ...b, name: 'extra' }, { ...other, enabled: false }] }
+  const state = { value, revision: 7, base: { roles: { mentorB: { model: '' } } } }
+  const ops = buildOps({
+    'meeting.agentMode': { text: 'auto' }, 'roles.mentorA.provider': { text: 'two' },
+    'roles.mentorB.enabled': { text: 'false' },
+  }).ops
+  let snap = { revision: 8, status: 'ready', writable: true,
+    value: { enabled: false, allowedModels: [other, a], defaultModel: other } }
+  const writes = []
+  const scope = { getSnapshot: () => snap, mutate: async (...args) => { writes.push(args); return true } }
+  const form = { state, mutate: async (...args) => { writes.push(args); return true } }
+  const prepare = (changes = ops) => consentPlan(state, changes, () => scope)
+  const plan = prepare()
+  const eq = (x, y) => JSON.stringify(x) === JSON.stringify(y)
+  record('reactivation discloses dormant routes and deduplicates by exact pair',
+    eq(plan.restore, [other, a]) && eq(plan.add, [b]) && !writes.length)
+  record('native path never opens global settings', !consentPlan(state, [], () => { throw Error('native') }).grant)
+  record('cancel writes nothing', await commitPlan(form, plan, 'cancel') === 'cancel' && !writes.length)
+  record('denied role save cannot expand global authority',
+    await commitPlan({ state, mutate: async () => false }, plan, 'grant') === 'failed' && !writes.length)
+  record('approved change preserves default and unrelated routes with both revision fences',
+    await commitPlan(form, plan, 'grant') === 'granted' && eq(writes, [[ops, 7], [[
+      { op: 'set', path: ['allowedModels'], value: [other, a, b] },
+      { op: 'set', path: ['enabled'], value: true },
+    ], 8]]))
+  writes.length = 0
+  snap = { ...snap, revision: 9 }
+  record('stale authorization must be reviewed again',
+    await commitPlan(form, plan, 'grant') === 'conflict' && !writes.length)
+  snap.value = { enabled: true, allowedModels: [a, b] }
+  record('disabled roles and already authorized routes need no grants', !prepare().grant)
+  const inherited = prepare([...ops.slice(0, 2), { op: 'unset', path: ['roles','mentorB','model'] }])
+  record('reset inherits base without guessing a model', inherited.inherited && !inherited.grant)
+  snap.value = { enabled: true, allowedModels: [a] }
+  record('saving roles alone never updates the list',
+    await commitPlan(form, prepare(), 'only') === 'skipped' && writes.length === 1 && writes[0][1] === 7)
+  scope.mutate = async () => false
+  record('partial failure is reported after accepted role save', await commitPlan(form, prepare(), 'grant') === 'partial')
+  snap.writable = false
+  record('read-only settings cannot trigger a grant', !prepare().grant && prepare().notice === 'authUnavailable')
+  record('missing settings service preserves legacy role editing', consentPlan(state, ops, () => undefined).notice === 'authUnavailable')
+  snap = { revision: 11, writable: true, status: 'ready', value: { enabled: false, allowedModels: [a, b] } }
+  const enableOnly = prepare()
+  record('dormant but complete list requires consent without replacing routes',
+    eq(enableOnly.restore, [a, b]) && eq(enableOnly.grant.changes, [{ op: 'set', path: ['enabled'], value: true }]))
+  writes.length = 0
+  record('stale role draft cannot enable shared settings',
+    await commitPlan({ ...form, state: { ...state, revision: 10 } }, enableOnly, 'grant') === 'conflict' && !writes.length)
+  const unchanged = consentPlan({ ...state, value: { ...value, meeting: { agentMode: 'auto' } } }, [], () => scope)
+  scope.mutate = async () => { throw Error('lost response') }
+  record('recheck without edits reports uncertain access and never resubmits roles',
+    await commitPlan(form, unchanged, 'grant') === 'retryAccess' && !writes.length)
+  snap.value = { enabled: true, allowedModels: [a, null] }
+  record('malformed host list is never overwritten', !prepare().grant && prepare().notice === 'authUnavailable')
+  const blank = { ...state, value: { meeting: { agentMode: 'auto' }, roles: {} } }
+  const parentOnly = consentPlan(blank, [], () => { throw Error('no configured models') })
+  record('parent-only meeting never opts into global selection', parentOnly.inherited && !parentOnly.grant && !parentOnly.notice)
+}
 const failures = checks.filter((check) => check.ok !== true)
 const allPass = failures.length === 0
 console.log(JSON.stringify({ allPass, checks, failures }, null, 2))

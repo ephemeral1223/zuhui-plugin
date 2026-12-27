@@ -1,5 +1,9 @@
 # 安全与隐私反馈 · Security
 
+自动兼容模式可在用户确认后向当前 DSH 配置的共享名单追加模型。其他智能体也可使用已授权的组合并产生费用。切换运行方式或卸载插件不会撤销这些授权。请在 DSH 子智能体设置中管理名单。
+
+追问索引存放在 DSH 用户目录下的 `zuhui-state`，包含工作区路径、会话标识、发言阶段及模型信息。会议原文另存于项目中的 `.zuhui/meetings/` 和宿主会话中。缩小追问范围不会删除原文。公开项目或提交诊断材料前请排除这些目录。
+
 请勿在公开 Issue 中附上密钥、原始会议记录、完整日志、工作区路径或未脱敏的截图。请使用虚构数据说明现象，并注明插件版本、桌面端版本和受影响的功能。
 
 如仓库已开启私密漏洞报告，请使用 GitHub **Security → Report a vulnerability**。若该入口不可用，可在 Issue 中仅请求维护者提供私密联系方式。请等到建立私密渠道后再发送敏感细节。
@@ -14,5 +18,7 @@
 - 如果误发凭据，请先撤销或轮换，再联系维护者处理公开内容。检查已有副本和提交历史。移除可见文字后，泄露的令牌仍可能有效。
 
 ## Reporting privately
+
+Approving model access changes the shared DSH profile. Other agents can use those models and incur charges. Review or revoke access in DSH subagent settings. Keep the local `zuhui-state` index, project meeting files and host session data private.
 
 Keep credentials, meeting records, logs and personal paths out of public issues. Use GitHub's private vulnerability reporting feature if enabled. Otherwise, request a private contact without disclosing sensitive details. Include the affected versions and a minimal example with synthetic data.

@@ -1,8 +1,20 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { verifyPublished, verifyCandidate } from './release-checks.mjs'
 
 const stable = { version: '1.0.0', publishTimestamp: 1704067200, source: { type: 'npm' }, engines: { dsh: '>=1.0.0' } }
+test('candidate documentation tracks the package without requiring an unpublished registry entry', () => {
+  const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+  const { version } = JSON.parse(read('package.json'))
+  for (const file of ['README.md', 'README.en.md']) {
+    const text = read(file)
+    assert.ok(text.includes('/badge/Version-' + version + '-'), file + ' version badge')
+    assert.ok(text.includes('**`' + version + '`**'), file + ' version notes')
+    for (const tool of ['zuhui_history', 'zuhui_ask']) assert.ok(text.includes(tool), file + ' missing ' + tool)
+  }
+  assert.ok(read('CHANGELOG.md').split(/\r?\n/).find(line => line.startsWith('## '))?.startsWith('## ' + version + ' '))
+})
 const manifest = { name: 'sample', version: '1.0.1', engines: { dsh: '>=1.0.0' }, peerDependencies: { '@deepseek-ai/dsh': '>=1.0.0' } }
 const registry = {
   name: 'sample',

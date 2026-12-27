@@ -10,12 +10,12 @@
 
 <p>
   <strong>Let one AI check another.</strong><br />
-  Run a structured review in DeepSeek Harness—stop long-task drift and hidden hallucinations before they reach your final answer.
+  In DeepSeek Harness, one mentor drafts an answer, another checks the evidence, and the chair summarizes conclusions and disagreements.
 </p>
 
 <p>
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-111827?style=flat-square" alt="DSH" />
-  <img src="https://img.shields.io/badge/Version-0.4.3-0ea5e9?style=flat-square" alt="0.4.3" />
+  <img src="https://img.shields.io/badge/Version-0.5.0-0ea5e9?style=flat-square" alt="0.5.0" />
   <img src="https://img.shields.io/badge/License-MITNC--1.0-64748b?style=flat-square" alt="License" />
 </p>
 
@@ -60,8 +60,7 @@ My fix is straightforward: **have another AI audit the first one.** Instead of g
 </table>
 
 > [!TIP]
-> **We strongly recommend assigning models from different providers to the mentor roles—using the same provider for both significantly degrades review quality.**
-> You can switch just the **Reviewer** to another provider/model for genuine cross-model auditing. If a configured route fails, the meeting aborts with the exact fix instead of silently falling back to another model; the entire discussion is saved to minutes for traceability.
+> Try a different provider for the reviewer. Ask for an independent calculation and check the result against the source material. Models can agree on an incorrect answer.
 
 ### Modes
 
@@ -101,13 +100,27 @@ Type a slash command followed by a space and your question:
 
 **Install from npm (recommended).** Confirm that at least one model works in DSH under **Settings → Models**.
 
-1. Open **Plugins → Add plugin**. Enter `zuhui-plugin` in **Package name or address**. To pin version 0.4.3, enter `zuhui-plugin@0.4.3`.
+1. Open **Plugins → Add plugin** and enter `zuhui-plugin` in **Package name or address**. To pin the previous release, enter `zuhui-plugin@0.4.3`.
 2. Install and enable the plugin. Quit DSH completely, restart it and **start a new session**.
 3. Type `/` and look for `zuhui`, `zuhui-ex`, `zuhui-st` and `zuhui-au`.
 
 **Local installation for development or offline testing** — Follow the [build instructions](./CONTRIBUTING.md) and enter the absolute path of the directory containing `package.json`, `cordis.patch.yml` and `lib/index.js` in the same field. Keep this directory in place and test changes in a separate profile.
 
+### Enable independent sessions and follow-ups
+
+Upgrades from 0.4.x keep **Native delegation** by default. Try **Auto compatibility** if another agent manager queues extra `Thread digest` messages, or if you want to revisit a mentor’s answer after a restart.
+
+1. Open the plugin settings and choose a provider and model for each role.
+2. Set **Agent sessions** to **Auto compatibility** and save. Review the new and reactivated models. **Allow and save** updates the shared DSH profile. Other agents may use these models and incur charges. **Save settings only** keeps existing permissions.
+3. Run `/zuhui-st` and open a mentor in the sidebar to follow the live response. Later, return to the same conversation and ask a follow-up.
+
+> Use `zuhui_history` to find the budget meeting. Use `zuhui_ask` to ask the original author how the draft changes if the unit price rises to 15.
+
+The index covers up to 20 meetings per parent conversation by default. Only indexed independent sessions support follow-ups. Older hosts and external executors may continue using native delegation. Use **Check model access** to review the current roles.
+
 ### Version notes
+
+* **`0.5.0`** adds optional independent sessions, shared model access review, meeting history and follow-ups after a restart.
 
 * **`0.4.3`**: Keeps live streaming subagent speech cards across all stages while shielding every meeting child with `suppressRuntimeContext` and a high-priority isolation section against third-party prompt poisoning; overhauls prompts and personas to remove label-colon report templates and excessive defensive caveats while keeping plans thorough with concise comparison tables.
 * **`0.4.2`**: Improves output readability and logical flow across paragraphs (causal, contrastive, and progressive transitions), consolidates defensive caveats into a dedicated boundary section instead of repeating them per paragraph, and keeps chat replies concise when a standalone plan file is written.
@@ -124,7 +137,7 @@ On NEXT, check the embedded DSH version. Installer and command registration chec
 
 ### License
 
-Zuhui is an independent community plugin for DSH. Version `0.4.3` is licensed under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training, and evaluation; retain the copyright notice, permission notice, and exclusion terms when redistributing. Earlier MIT grants remain in effect.
+Zuhui is an independent community plugin for DSH. Version `0.5.0` is licensed under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training, and evaluation; retain the copyright notice, permission notice, and exclusion terms when redistributing. Earlier MIT grants remain in effect.
 
 ---
 

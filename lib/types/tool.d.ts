@@ -1,8 +1,3 @@
-/**
- * Meeting protocol for DSH. The host resolves provider credentials and
- * supplies the tools and subagent services. Meeting records include inputs,
- * role outputs and errors, so treat them as private workspace data.
- */
 export { applyPatches, revisedFrom } from './protocol.js';
 export declare const name = "zuhui";
 export declare const inject: string[];
@@ -36,6 +31,8 @@ interface CodeDefaults {
     retryBackoffMs: number;
     /** 主席与初稿的调度方式：concurrent=并行（默认，省一段）；separate=先主席后初稿。 */
     chairMode: string;
+    agentMode: 'native' | 'auto';
+    historyLimit: number;
 }
 export declare function tokenBudgetFor(stage: string, summaryLimit: number, capability?: {
     maxOutputTokens: number;

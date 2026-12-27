@@ -98,6 +98,8 @@ export interface MeetingDefaults {
   /** 重试退避基数（毫秒）。 */
   retryBackoffMs: number
   /** 主席与初稿的调度方式：concurrent=并行（默认，省一段）；separate=先主席后初稿。 */
+  agentMode: 'native' | 'auto'
+  historyLimit: number
   chairMode: 'concurrent' | 'separate'
 }
 
@@ -214,6 +216,8 @@ export const Config: Schema<ZuhuiConfig> = z.object({
     /** 退避基数（毫秒）。 */
     retryBackoffMs: vol(z.number().step(1).min(0).default(2000)),
     /** 主席与初稿的调度方式：concurrent=并行（默认，省一段）；separate=先主席后初稿。 */
+    agentMode: vol(z.union([z.const('native'), z.const('auto')]).default('native')),
+    historyLimit: vol(z.number().step(1).min(1).max(100).default(20)),
     chairMode: vol(z.union([z.const('concurrent'), z.const('separate')]).default('concurrent')),
   }),
 })
@@ -240,6 +244,8 @@ export const DEFAULT_CONFIG: ZuhuiConfig = {
     perCallTimeoutMs: 600000,
     maxRetries: 2,
     retryBackoffMs: 2000,
+    agentMode: 'native',
+    historyLimit: 20,
     chairMode: 'concurrent',
   },
 }

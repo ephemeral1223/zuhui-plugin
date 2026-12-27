@@ -85,6 +85,8 @@ export interface MeetingDefaults {
     /** 重试退避基数（毫秒）。 */
     retryBackoffMs: number;
     /** 主席与初稿的调度方式：concurrent=并行（默认，省一段）；separate=先主席后初稿。 */
+    agentMode: 'native' | 'auto';
+    historyLimit: number;
     chairMode: 'concurrent' | 'separate';
 }
 /** Resolved value of the `zuhui` namespace (schema defaults first). */
