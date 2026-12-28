@@ -23,7 +23,8 @@ jobs:
       - run: npm test
       - run: npm run verify:pack
       - run: npm run verify:registry
-      - name: Check previous desktop component contracts
-        run: npm run verify:desktop -- --npm 0.3.0-rc.4
-      - name: Check target desktop component contracts
-        run: npm run verify:desktop -- --npm 0.3.0-rc.5
+      - name: Check desktop component contracts
+        run: |
+          npm run verify:desktop -- --npm 0.3.0-rc.4
+          npm run verify:desktop -- --npm 0.3.0-rc.5
+          npm run verify:desktop -- --npm 0.4.0-rc.1

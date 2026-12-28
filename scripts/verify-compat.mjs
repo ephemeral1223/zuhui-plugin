@@ -21,15 +21,24 @@ const runtime = process.env.DSH_RUNTIME_VERSION ?? getDshRuntimeVersion()
 const range = pkg.engines.dsh
 assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], range)
 assert.equal(gate(pkg, {}, runtime), undefined, 'DSH rejected the target runtime ' + runtime)
-for (const [dsh, cordis] of [['0.2.2-rc.5', '4.1.0'], ['0.3.0-rc.3', '4.2.1'], ['0.3.0-rc.4', '4.2.1'], ['0.3.0-rc.5', '4.2.1']]) {
+const targets = [
+  ['0.4.0-rc.1', '4.3.0', '3.21.0'],
+  ['0.3.0-rc.5', '4.2.1', '3.20.1'],
+  ['0.3.0-rc.4', '4.2.1'],
+  ['0.3.0-rc.3', '4.2.1'],
+  ['0.2.2-rc.5', '4.1.0'],
+]
+for (const [dsh, cordis, schemastery] of targets) {
   assert.equal(gate(pkg, {}, dsh), undefined, 'DSH rejected ' + dsh)
+  // npm checks even optional peers when installed. Unlike DSH it excludes
+  // prereleases unless the comparator set explicitly names their base version.
   assert.ok(satisfies(cordis, pkg.peerDependencies['@deepseek-ai/cordis']), 'Cordis peer excludes ' + cordis)
+  assert.ok(satisfies(dsh, range), 'DSH peer excludes ' + dsh + ' under npm semver')
+  if (schemastery) assert.ok(satisfies(schemastery, pkg.peerDependencies['@deepseek-ai/schemastery']))
 }
 for (const old of ['0.1.6', '0.2.0-rc.1', '0.2.2-rc.4']) {
   const refused = gate(pkg, {}, old)
   assert.equal(refused?.name, pkg.name, 'expected DSH to reject ' + old)
   assert.equal(refused.requirements?.['engines.dsh'], range)
 }
-// A forward probe reports admission only. Alpha API compatibility needs separate testing.
-const preview = '0.4.0-alpha.1'
-console.log({ runtime, range, installer: 'passed', preview, previewAdmitted: !gate(pkg, {}, preview) })
+console.log({ runtime, range, installer: 'passed', peerChecks: targets.length })

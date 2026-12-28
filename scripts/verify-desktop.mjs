@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import semver from 'semver'
 
 const contracts = {
+  'client-ui-plugin-manager/client': ['plugins.row.config', 'form.mutate('],
+  'client-ui-settings-subagent/client': ['subagent-model-selection-settings', 'allowedModels', 'configForms'],
   'client-ui-chat/client': [
     'conversation.chat.markdown.fence',
     'entryKey:fence.lang',
@@ -33,7 +35,7 @@ const contracts = {
 
 async function verify(version, source) {
   assert.ok(semver.valid(version), 'Missing or invalid desktop version')
-  const known = ['0.3.0-rc.4', '0.3.0-rc.5'].includes(version)
+  const known = ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-rc.1'].includes(version)
   if (!known) console.warn('Unverified desktop version ' + version + ' — checking interfaces without certifying UI support')
   const missing = []
   for (const [part, expected] of Object.entries(contracts)) {

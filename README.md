@@ -15,7 +15,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-111827?style=flat-square" alt="DSH" />
-  <img src="https://img.shields.io/badge/Version-0.5.0-0ea5e9?style=flat-square" alt="0.5.0" />
+  <img src="https://img.shields.io/badge/Version-0.5.1-0ea5e9?style=flat-square" alt="0.5.1" />
   <img src="https://img.shields.io/badge/License-MITNC--1.0-64748b?style=flat-square" alt="License" />
 </p>
 
@@ -100,9 +100,11 @@
 
 **推荐从 npm 安装。** 先在 DSH **设置 → 模型** 中确认至少有一个可用模型。
 
-1. 打开 **插件 → 添加插件**，在 **包名或地址** 输入 `zuhui-plugin`。如需固定旧版，可输入 `zuhui-plugin@0.4.3`。
+1. 打开 **插件 → 添加插件**，在 **包名或地址** 输入 `zuhui-plugin`。
 2. 安装并启用插件，完全退出 DSH，重启并**新建会话**。
 3. 在输入框键入 `/`，确认出现 `zuhui`、`zuhui-ex`、`zuhui-st` 和 `zuhui-au`。
+
+**从本地安装包安装**　在同一输入框填写 `.tgz` 文件的绝对路径。若 npm 仍提供 `0.5.0`，可用此方式安装 `0.5.1`。安装后按上面的步骤重启并检查四条命令。
 
 **本地安装（开发或离线试用）**　按[贡献指南](./CONTRIBUTING.md)构建后，在同一输入框填写同时包含 `package.json`、`cordis.patch.yml` 和 `lib/index.js` 的目录绝对路径。保留该目录。开发时使用独立测试配置，避免改动日常使用的插件。
 
@@ -120,6 +122,7 @@
 
 ### 版本说明
 
+* **`0.5.1`** 兼容 DSH `0.4.0-rc.1` 和 Cordis `4.3.x`，修复严格检查依赖时可能出现的 `ERESOLVE` 安装冲突。
 * **`0.5.0`** 新增自动兼容、组会内确认模型授权、历史查询与重启后追问。使用方式和权限范围见[配置指南](./CONFIGURATION.md)。
 
 * **`0.4.3`**：保留全部阶段子智能体实时流式阅读，同时为每个组会子会话叠加 `suppressRuntimeContext` 与高优先级隔离段以抵御第三方插件提示词毒化；并重构行文风格，禁用标签填表体与过度防御免责句，兼顾流畅论述与完整方案的信息密度。
@@ -130,14 +133,15 @@
 
 | 依赖环境 | 兼容范围 |
 | :--- | :--- |
-| **DeepSeek Harness** | 主力适配 `0.3.0-rc.5`，最低支持 `0.2.2-rc.5` |
-| **Cordis / Node.js** | Cordis `4.1.x` / `4.2.x` · Node.js `^22.19.0` 或 `>=24.0.0`（构建推荐 Node 24） |
+| **DeepSeek Harness** | 主力适配 `0.4.0-rc.1`，最低支持 `0.2.2-rc.5` |
+| **插件依赖** | Cordis `4.1.x` / `4.2.x` / `4.3.x` · Node.js `^22.19.0` 或 `>=24.0.0` |
+| **命令行安装 DSH** | `@deepseek-ai/dsh@0.4.0-rc.1` 要求 Node.js `^24.22.3` 或 `>=26.13.1`。遇到 `EBADENGINE` 时先运行 `node -v` 核对版本。 |
 
 NEXT 请按内置 DSH 版本判断。通过安装检查和技能注册不能保证每个桌面版本的配置界面和所有模型组合均可用。
 
 ### 许可
 
-Zuhui 为社区开发的第三方 DSH 插件。`0.5.0` 采用 [MIT + NO CLAUDE（MITNC-1.0）](./LICENSE) 许可协议，第 2 条对 Anthropic 及条款所定义的其他被排除方保留权利；再分发时须完整保留版权声明、许可文本及排除条款。此前以 MIT 发布的版本仍按原许可适用。
+Zuhui 为社区开发的第三方 DSH 插件。`0.5.1` 采用 [MIT + NO CLAUDE（MITNC-1.0）](./LICENSE) 许可协议，第 2 条对 Anthropic 及条款所定义的其他被排除方保留权利；再分发时须完整保留版权声明、许可文本及排除条款。此前以 MIT 发布的版本仍按原许可适用。
 
 ---
 

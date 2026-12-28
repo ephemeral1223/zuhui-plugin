@@ -15,7 +15,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-111827?style=flat-square" alt="DSH" />
-  <img src="https://img.shields.io/badge/Version-0.5.0-0ea5e9?style=flat-square" alt="0.5.0" />
+  <img src="https://img.shields.io/badge/Version-0.5.1-0ea5e9?style=flat-square" alt="0.5.1" />
   <img src="https://img.shields.io/badge/License-MITNC--1.0-64748b?style=flat-square" alt="License" />
 </p>
 
@@ -100,9 +100,11 @@ Type a slash command followed by a space and your question:
 
 **Install from npm (recommended).** Confirm that at least one model works in DSH under **Settings → Models**.
 
-1. Open **Plugins → Add plugin** and enter `zuhui-plugin` in **Package name or address**. To pin the previous release, enter `zuhui-plugin@0.4.3`.
+1. Open **Plugins → Add plugin** and enter `zuhui-plugin` in **Package name or address**.
 2. Install and enable the plugin. Quit DSH completely, restart it and **start a new session**.
 3. Type `/` and look for `zuhui`, `zuhui-ex`, `zuhui-st` and `zuhui-au`.
+
+**Install from a local package** — Enter the absolute path of the `.tgz` file in the same field. If npm still offers `0.5.0`, use the local package for `0.5.1`. Restart and check the four commands as above.
 
 **Local installation for development or offline testing** — Follow the [build instructions](./CONTRIBUTING.md) and enter the absolute path of the directory containing `package.json`, `cordis.patch.yml` and `lib/index.js` in the same field. Keep this directory in place and test changes in a separate profile.
 
@@ -120,6 +122,7 @@ The index covers up to 20 meetings per parent conversation by default. Only inde
 
 ### Version notes
 
+* **`0.5.1`** supports DSH `0.4.0-rc.1` and Cordis `4.3.x` and fixes an `ERESOLVE` conflict during strict peer dependency checks.
 * **`0.5.0`** adds optional independent sessions, shared model access review, meeting history and follow-ups after a restart.
 
 * **`0.4.3`**: Keeps live streaming subagent speech cards across all stages while shielding every meeting child with `suppressRuntimeContext` and a high-priority isolation section against third-party prompt poisoning; overhauls prompts and personas to remove label-colon report templates and excessive defensive caveats while keeping plans thorough with concise comparison tables.
@@ -130,14 +133,15 @@ The index covers up to 20 meetings per parent conversation by default. Only inde
 
 | Environment | Compatibility |
 | :--- | :--- |
-| **DeepSeek Harness** | Primary target `0.3.0-rc.5`; declared minimum `0.2.2-rc.5` |
-| **Cordis / Node.js** | Cordis `4.1.x` / `4.2.x` · Node.js `^22.19.0` or `>=24.0.0` (Node 24 recommended for builds) |
+| **DeepSeek Harness** | Primary target `0.4.0-rc.1`; declared minimum `0.2.2-rc.5` |
+| **Plugin dependencies** | Cordis `4.1.x` / `4.2.x` / `4.3.x` · Node.js `^22.19.0` or `>=24.0.0` |
+| **DSH CLI installation** | `@deepseek-ai/dsh@0.4.0-rc.1` requires Node.js `^24.22.3` or `>=26.13.1`. If you see `EBADENGINE`, check `node -v`. |
 
 On NEXT, check the embedded DSH version. Installer and command registration checks do not cover every desktop UI or model combination.
 
 ### License
 
-Zuhui is an independent community plugin for DSH. Version `0.5.0` is licensed under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training, and evaluation; retain the copyright notice, permission notice, and exclusion terms when redistributing. Earlier MIT grants remain in effect.
+Zuhui is an independent community plugin for DSH. Version `0.5.1` is licensed under [MIT + NO CLAUDE (MITNC-1.0)](./LICENSE). Section 2 reserves rights against Anthropic and other defined Excluded Parties, including for crawling, training, and evaluation; retain the copyright notice, permission notice, and exclusion terms when redistributing. Earlier MIT grants remain in effect.
 
 ---
 
